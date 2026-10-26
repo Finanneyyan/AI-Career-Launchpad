@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Placement System</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+
+<body>
+    <nav>
+
+    <div class="logo">
+        AI Career Launchpad
+    </div>
+
+    <ul>
+    <li><a href="/" class="active">Home</a></li>
+    <li><a href="/login">Login</a></li>
+    <li><a href="/register">Register</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="/logout">Logout</a></li>
+</ul>
+
+</nav>
+
+  <div class="container">
+
+    <div class="hero-badge">
+    🚀 AI-Powered Placement Preparation Platform
+</div>
+<h1>AI Career Launchpad</h1>
+
+    <h2>Prepare Smarter. Get Placed Faster.</h2>
+
+    <p>
+        AI-powered adaptive aptitude assessment,
+        ATS Resume Builder,
+        HR Interview Simulator
+        and personalized placement recommendations.
+    </p>
+
+    <div class="hero-buttons">
+
+       <a href="/aptitude" class="primary-btn">
+        Start Assessment
+        </a>
+
+        <a href="/resume-builder" class="primary-btn">
+            Build ATS Resume
+        </a>
+
+    </div>
+    <section class="stats">
+
+    <div class="stat-box">
+        <h2>1000+</h2>
+        <p>Practice Questions</p>
+    </div>
+
+    <div class="stat-box">
+        <h2>AI</h2>
+        <p>Powered Analysis</p>
+    </div>
+
+    <div class="stat-box">
+        <h2>ATS</h2>
+        <p>Resume Builder</p>
+    </div>
+
+    <div class="stat-box">
+        <h2>HR</h2>
+        <p>Interview Simulator</p>
+    </div>
+
+</section>
+    <div class="features">
+
+    <div class="feature-card">
+        <h3><i class="fas fa-brain"></i> AI Powered</h3>
+        <p>Adaptive aptitude assessment with intelligent analysis.</p>
+    </div>
+
+    <div class="feature-card">
+        <h3><i class="fas fa-file-lines"></i> ATS Resume</h3>
+        <p>Create professional ATS-friendly resumes.</p>
+    </div>
+
+    <div class="feature-card">
+       <h3><i class="fas fa-microphone"></i> HR Interview</h3>
+        <p>Practice HR interviews with AI feedback.</p>
+    </div>
+
+    <div class="feature-card">
+        <h3><i class="fas fa-chart-line"></i> Analytics</h3>
+        <p>Track your performance and placement readiness.</p>
+    </div>
+
+</div>
+
+</div>
+<footer>
+
+    <div class="footer-content">
+
+        <h3>AI Career Launchpad</h3>
+
+        <p>
+            AI-powered placement preparation platform built using
+            Flask, Python and Artificial Intelligence.
+        </p>
+
+        <p class="copyright">
+            © 2026 AI Career Launchpad. All Rights Reserved.
+        </p>
+
+    </div>
+
+</footer>
+
+<!-- Login / Register Modal -->
+<div id="authModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center; overflow:auto;">
+    <button id="closeAuthModal" type="button" aria-label="Close" style="position:fixed; top:20px; right:25px; z-index:10001; font-size:30px; color:white; background:transparent; border:0; cursor:pointer;">&times;</button>
+
+    <div class="auth-container" id="authContainer" style="margin:auto; flex-shrink:0;">
+        <div class="form-box login">
+            <form action="/login" method="POST">
+                <h1>Login</h1>
+                <div class="input-box">
+                    <input type="email" name="email" placeholder="Email" required>
+                    <i class="fa-solid fa-envelope"></i>
+                </div>
+                <div class="input-box">
+                    <input type="password" name="password" placeholder="Password" required>
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <button type="submit" class="btn">Login</button>
+                <p>Don't have an account? <a href="#" id="switchToRegister">Register</a></p>
+            </form>
+        </div>
+
+        <div class="form-box register">
+            <form action="/register" method="POST">
+                <h1>Register</h1>
+                <div class="input-box">
+                    <input type="text" name="name" placeholder="Full Name" required>
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <div class="input-box">
+                    <input type="email" name="email" placeholder="Email" required>
+                    <i class="fa-solid fa-envelope"></i>
+                </div>
+                <div class="input-box">
+                    <input type="password" name="password" placeholder="Password" required>
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <div class="input-box">
+                    <input type="password" name="confirm_password" placeholder="Confirm Password" required>
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <button type="submit" class="btn">Register</button>
+                <p>Already registered? <a href="#" id="switchToLogin">Login</a></p>
+            </form>
+        </div>
+
+        <div class="toggle-box">
+            <div class="toggle-panel toggle-left">
+                <h1>Hello, Welcome!</h1>
+                <p>Don't have an account?</p>
+                <button class="btn" type="button" id="showRegister">Register</button>
+            </div>
+            <div class="toggle-panel toggle-right">
+                <h1>Welcome Back!</h1>
+                <p>Already have an account?</p>
+                <button class="btn" type="button" id="showLogin">Login</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const modal = document.getElementById('authModal');
+    const container = document.getElementById('authContainer');
+
+    function openModal(register = false) {
+        modal.style.display = 'flex';
+        container.classList.toggle('active', register);
+    }
+
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    document.getElementById('openLoginModal').addEventListener('click', e => {
+        e.preventDefault();
+        openModal(false);
+    });
+
+    document.getElementById('openRegisterModal').addEventListener('click', e => {
+        e.preventDefault();
+        openModal(true);
+    });
+
+    document.getElementById('closeAuthModal').addEventListener('click', closeModal);
+    document.getElementById('showRegister').addEventListener('click', () => container.classList.add('active'));
+    document.getElementById('showLogin').addEventListener('click', () => container.classList.remove('active'));
+    document.getElementById('switchToRegister').addEventListener('click', e => {
+        e.preventDefault();
+        container.classList.add('active');
+    });
+    document.getElementById('switchToLogin').addEventListener('click', e => {
+        e.preventDefault();
+        container.classList.remove('active');
+    });
+
+    modal.addEventListener('click', e => {
+        if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeModal();
+    });
+})();
+</script>
+</body>
+</html>
+
+</body>
+</html>

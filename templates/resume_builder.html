@@ -1,0 +1,609 @@
+{# templates/resume_builder.html
+   Resume Builder page for AI Career Launchpad.
+   Drop this file into your templates/ folder.
+   If your project uses a base layout, wrap the <body> content in
+   {% extends "base.html" %} / {% block content %} as needed — the
+   markup below works either as a standalone page or inside a block. #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Builder | AI Career Launchpad</title>
+<style>
+
+  /* -----------------------------------------------------------
+     1. TOKENS — colors, type and spacing used across the page
+  ----------------------------------------------------------- */
+  :root {
+    --ink:        #1A1D23;   /* main text */
+    --ink-soft:   #5B6472;   /* secondary text */
+    --navy:       #1E3A5F;   /* primary accent — headings, active step */
+    --teal:       #2F8F7B;   /* secondary accent — success / progress */
+    --bg:         #F5F7FA;   /* page background */
+    --panel:      #FFFFFF;   /* card background */
+    --border:     #E2E6EC;   /* hairline borders */
+    --border-soft:#EEF1F5;
+    --danger:     #C1443B;
+
+    --radius:     10px;
+    --gap:        24px;
+    --font: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+
+  /* -----------------------------------------------------------
+     2. PAGE HEADER
+  ----------------------------------------------------------- */
+  .rb-header {
+    background: var(--navy);
+    color: #fff;
+    padding: 32px 5vw 28px;
+  }
+
+  .rb-header h1 {
+    margin: 0 0 6px;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .rb-header p {
+    margin: 0;
+    color: #C8D3E0;
+    font-size: 0.95rem;
+    max-width: 560px;
+  }
+
+  /* -----------------------------------------------------------
+     3. LAYOUT — a numbered rail on the left, form on the right.
+     The rail mirrors the actual order a resume gets built in,
+     so numbering here documents a real sequence, not decoration.
+  ----------------------------------------------------------- */
+  .rb-layout {
+    max-width: 1080px;
+    margin: -18px auto 60px;
+    padding: 0 5vw;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: var(--gap);
+    align-items: start;
+  }
+
+  .rb-rail {
+    position: sticky;
+    top: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 8px;
+  }
+
+  .rb-rail ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .rb-rail li {
+    position: relative;
+    padding: 10px 12px 10px 34px;
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+    border-radius: 8px;
+  }
+
+  .rb-rail li::before {
+    content: attr(data-step);
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--border-soft);
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .rb-rail li.is-active {
+    background: #EEF3FB;
+    color: var(--navy);
+    font-weight: 600;
+  }
+
+  .rb-rail li.is-active::before {
+    background: var(--navy);
+    color: #fff;
+  }
+
+  /* -----------------------------------------------------------
+     4. FORM CARD SECTIONS
+  ----------------------------------------------------------- */
+  .rb-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px 28px 28px;
+    margin-bottom: var(--gap);
+    scroll-margin-top: 24px;
+  }
+
+  .rb-section h2 {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--navy);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rb-section h2 .step-no {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: #fff;
+    font-size: 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+
+  .rb-section .hint {
+    margin: 0 0 20px 36px;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+
+  /* -----------------------------------------------------------
+     5. FIELD GRID / INPUTS
+  ----------------------------------------------------------- */
+  .rb-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px 20px;
+    margin-left: 36px;
+  }
+
+  .rb-grid.single { grid-template-columns: 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  .field.full { grid-column: 1 / -1; }
+
+  .field label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .field .optional {
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="month"],
+  input[type="number"],
+  select,
+  textarea {
+    font-family: var(--font);
+    font-size: 0.92rem;
+    color: var(--ink);
+    background: #FCFDFE;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    width: 100%;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+
+  textarea { resize: vertical; min-height: 84px; }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--navy);
+    box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12);
+    background: #fff;
+  }
+
+  ::placeholder { color: #9AA3B1; }
+
+  /* -----------------------------------------------------------
+     6. REPEATABLE ROWS — Education / Projects / Certifications
+  ----------------------------------------------------------- */
+  .rb-repeat-item {
+    margin-left: 36px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 18px 18px 6px;
+    margin-bottom: 14px;
+    position: relative;
+    background: #FBFCFD;
+  }
+
+  .rb-repeat-item .remove-row {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    border: none;
+    background: none;
+    color: var(--danger);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  .rb-repeat-item .remove-row:hover { text-decoration: underline; }
+
+  .add-row-btn {
+    margin-left: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: 1px solid var(--navy);
+    color: var(--navy);
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s ease;
+  }
+
+  .add-row-btn:hover { background: #EEF3FB; }
+
+  /* -----------------------------------------------------------
+     7. SKILLS / INTERESTS — tag-style chip inputs
+  ----------------------------------------------------------- */
+  .chip-input {
+    margin-left: 36px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #FCFDFE;
+    padding: 10px;
+  }
+
+  .chip {
+    background: #EAF4F1;
+    color: var(--teal);
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chip button {
+    border: none;
+    background: none;
+    color: var(--teal);
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1;
+  }
+
+  .chip-input input {
+    flex: 1;
+    min-width: 140px;
+    border: none;
+    background: transparent;
+    padding: 6px 4px;
+  }
+
+  .chip-input input:focus { box-shadow: none; }
+
+  /* -----------------------------------------------------------
+     8. FORM FOOTER / ACTIONS
+  ----------------------------------------------------------- */
+  .rb-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .btn {
+    font-family: var(--font);
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 12px 26px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+
+  .btn-secondary {
+    background: #fff;
+    border-color: var(--border);
+    color: var(--ink);
+  }
+
+  .btn-secondary:hover { background: var(--border-soft); }
+
+  .btn-primary {
+    background: var(--teal);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: #267A69; }
+
+  /* -----------------------------------------------------------
+     9. RESPONSIVE
+  ----------------------------------------------------------- */
+  @media (max-width: 860px) {
+    .rb-layout { grid-template-columns: 1fr; }
+
+    .rb-rail {
+      position: static;
+      display: flex;
+      overflow-x: auto;
+      gap: 4px;
+      padding: 10px;
+    }
+
+    .rb-rail ol { display: flex; gap: 4px; }
+    .rb-rail li { padding: 8px 12px 8px 30px; white-space: nowrap; }
+
+    .rb-grid, .rb-grid.single {
+      grid-template-columns: 1fr;
+      margin-left: 0;
+    }
+
+    .rb-section .hint,
+    .rb-repeat-item,
+    .add-row-btn,
+    .chip-input {
+      margin-left: 0;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .rb-header { padding: 26px 20px 22px; }
+    .rb-section { padding: 20px 18px 22px; }
+    .rb-actions { flex-direction: column-reverse; }
+    .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="rb-header">
+    <h1>Build your placement resume</h1>
+    <p>Fill in each section below. Your resume is generated in a clean, ATS-friendly format ready for company submissions.</p>
+  </header>
+
+  <div class="rb-layout">
+
+    <!-- Sidebar rail: purely visual, mirrors section order -->
+    <nav class="rb-rail" aria-label="Resume sections">
+      <ol>
+        <li data-step="1" class="is-active"><a href="#personal-info" style="color:inherit;text-decoration:none;">Personal Info</a></li>
+        <li data-step="2"><a href="#objective" style="color:inherit;text-decoration:none;">Career Objective</a></li>
+        <li data-step="3"><a href="#education" style="color:inherit;text-decoration:none;">Education</a></li>
+        <li data-step="4"><a href="#skills" style="color:inherit;text-decoration:none;">Technical Skills</a></li>
+        <li data-step="5"><a href="#projects" style="color:inherit;text-decoration:none;">Projects</a></li>
+        <li data-step="6"><a href="#certifications" style="color:inherit;text-decoration:none;">Certifications</a></li>
+        <li data-step="7"><a href="#interests" style="color:inherit;text-decoration:none;">Areas of Interest</a></li>
+      </ol>
+    </nav>
+
+    <!-- Main form. Point action/method at your Flask route. -->
+    <form method="POST" action="{{ url_for('resume_builder') if url_for else '#' }}" novalidate>
+
+      {# If you use Flask-WTF, keep your CSRF token here, e.g.:
+         {{ form.csrf_token }} or {{ csrf_token() }} #}
+
+      <!-- 1. PERSONAL INFORMATION -->
+      <section class="rb-section" id="personal-info">
+        <h2><span class="step-no">1</span>Personal Information</h2>
+        <p class="hint">Your contact details appear at the top of the resume.</p>
+
+        <div class="rb-grid">
+          <div class="field">
+            <label for="full_name">Full name</label>
+            <input type="text" id="full_name" name="full_name" placeholder="e.g. Ananya Sharma" required>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" placeholder="you@example.com" required>
+          </div>
+          <div class="field">
+            <label for="phone">Phone number</label>
+            <input type="tel" id="phone" name="phone" placeholder="+91 98765 43210" required>
+          </div>
+          <div class="field">
+            <label for="location">City, State</label>
+            <input type="text" id="location" name="location" placeholder="Bengaluru, Karnataka">
+          </div>
+          <div class="field">
+            <label for="linkedin">LinkedIn URL <span class="optional">(optional)</span></label>
+            <input type="url" id="linkedin" name="linkedin" placeholder="linkedin.com/in/username">
+          </div>
+          <div class="field">
+            <label for="github">GitHub / Portfolio URL <span class="optional">(optional)</span></label>
+            <input type="url" id="github" name="github" placeholder="github.com/username">
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CAREER OBJECTIVE -->
+      <section class="rb-section" id="objective">
+        <h2><span class="step-no">2</span>Career Objective</h2>
+        <p class="hint">A 2–3 line summary of the role you're seeking and what you bring to it.</p>
+
+        <div class="rb-grid single">
+          <div class="field">
+            <label for="career_objective">Objective</label>
+            <textarea id="career_objective" name="career_objective"
+              placeholder="Final-year Computer Science student seeking a Software Engineer role, with hands-on experience in full-stack development and a strong foundation in data structures and algorithms."></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. EDUCATION -->
+      <section class="rb-section" id="education">
+        <h2><span class="step-no">3</span>Education</h2>
+        <p class="hint">List your degrees starting with the most recent.</p>
+
+        <div class="rb-repeat-item">
+          <button type="button" class="remove-row" aria-label="Remove this education entry">Remove</button>
+          <div class="rb-grid">
+            <div class="field">
+              <label>Degree / Course</label>
+              <input type="text" name="degree[]" placeholder="B.Tech in Computer Science">
+            </div>
+            <div class="field">
+              <label>Institution</label>
+              <input type="text" name="institution[]" placeholder="XYZ Institute of Technology">
+            </div>
+            <div class="field">
+              <label>Year of passing</label>
+              <input type="text" name="edu_year[]" placeholder="2026">
+            </div>
+            <div class="field">
+              <label>CGPA / Percentage</label>
+              <input type="text" name="edu_score[]" placeholder="8.7 CGPA">
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="add-row-btn" id="add-education">+ Add another qualification</button>
+      </section>
+
+      <!-- 4. TECHNICAL SKILLS -->
+      <section class="rb-section" id="skills">
+        <h2><span class="step-no">4</span>Technical Skills</h2>
+        <p class="hint">Type a skill and press Enter to add it as a tag.</p>
+
+        <div class="chip-input" id="skills-chip-box">
+          <span class="chip">Python <button type="button" aria-label="Remove">&times;</button></span>
+          <span class="chip">Flask <button type="button" aria-label="Remove">&times;</button></span>
+          <span class="chip">MySQL <button type="button" aria-label="Remove">&times;</button></span>
+          <input type="text" id="skills_input" placeholder="Add a skill and press Enter">
+          <!-- Hidden field that your JS should keep updated with a comma-separated
+               list before submit, e.g. name="technical_skills" value="Python,Flask,MySQL" -->
+          <input type="hidden" name="technical_skills" id="technical_skills" value="Python,Flask,MySQL">
+        </div>
+      </section>
+
+      <!-- 5. PROJECTS -->
+      <section class="rb-section" id="projects">
+        <h2><span class="step-no">5</span>Projects</h2>
+        <p class="hint">Highlight 2–4 projects relevant to the role you're applying for.</p>
+
+        <div class="rb-repeat-item">
+          <button type="button" class="remove-row" aria-label="Remove this project entry">Remove</button>
+          <div class="rb-grid">
+            <div class="field full">
+              <label>Project title</label>
+              <input type="text" name="project_title[]" placeholder="AI Career Launchpad">
+            </div>
+            <div class="field full">
+              <label>Description</label>
+              <textarea name="project_desc[]" placeholder="Built a Flask + MySQL platform that helps students track aptitude scores and generate placement-ready resumes."></textarea>
+            </div>
+            <div class="field">
+              <label>Tech stack</label>
+              <input type="text" name="project_tech[]" placeholder="Flask, MySQL, JavaScript">
+            </div>
+            <div class="field">
+              <label>Project link <span class="optional">(optional)</span></label>
+              <input type="url" name="project_link[]" placeholder="github.com/username/project">
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="add-row-btn" id="add-project">+ Add another project</button>
+      </section>
+
+      <!-- 6. CERTIFICATIONS -->
+      <section class="rb-section" id="certifications">
+        <h2><span class="step-no">6</span>Certifications</h2>
+        <p class="hint">Online courses, workshops or professional certifications.</p>
+
+        <div class="rb-repeat-item">
+          <button type="button" class="remove-row" aria-label="Remove this certification entry">Remove</button>
+          <div class="rb-grid">
+            <div class="field">
+              <label>Certification name</label>
+              <input type="text" name="cert_name[]" placeholder="AWS Cloud Practitioner">
+            </div>
+            <div class="field">
+              <label>Issued by</label>
+              <input type="text" name="cert_issuer[]" placeholder="Amazon Web Services">
+            </div>
+            <div class="field">
+              <label>Year</label>
+              <input type="text" name="cert_year[]" placeholder="2025">
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="add-row-btn" id="add-certification">+ Add another certification</button>
+      </section>
+
+      <!-- 7. AREAS OF INTEREST -->
+      <section class="rb-section" id="interests">
+        <h2><span class="step-no">7</span>Areas of Interest</h2>
+        <p class="hint">Domains you'd like to work in — helps recruiters match you to the right role.</p>
+
+        <div class="chip-input" id="interests-chip-box">
+          <span class="chip">Machine Learning <button type="button" aria-label="Remove">&times;</button></span>
+          <span class="chip">Web Development <button type="button" aria-label="Remove">&times;</button></span>
+          <input type="text" id="interests_input" placeholder="Add an interest and press Enter">
+          <input type="hidden" name="areas_of_interest" id="areas_of_interest" value="Machine Learning,Web Development">
+        </div>
+      </section>
+
+      <div class="rb-actions" style="margin: 0 0 40px;">
+    <button type="button" class="btn btn-secondary">Save draft</button>
+
+    <button type="submit" class="btn btn-primary">Generate resume</button>
+
+    <button type="button" class="btn btn-secondary" id="load-resume-btn">
+        Load Saved Resume
+    </button>
+    </div>
+      
+    <input type="hidden" name="resume_id" id="resume_id" value="">
+    </form>
+    
+  </div>
+  <script src="{{ url_for('static', filename='js/resume_builder.js') }}"></script>
+
+  <!-- No JavaScript logic is included here on purpose — wire up
+       #add-education / #add-project / #add-certification (clone the
+       .rb-repeat-item block) and the chip-input fields in your own
+       resume_builder.js so Flask/JS logic stays untouched. -->
+
+</body>
+</html>

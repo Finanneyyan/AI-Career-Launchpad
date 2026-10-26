@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Readiness Analytics | AI Career Launchpad</title>
+
+  {# ---------- Safe values from the Flask route (handles missing / None / Decimal) ---------- #}
+  {% set data    = analytics or {} %}
+  {% set total   = (data.total_tests or 0) | int %}
+  {% set avg     = (data.avg_score   or 0) | float %}
+  {% set best    = (data.best_score  or 0) | float %}
+  {% set correct = (data.correct     or 0) | int %}
+  {% set wrong   = (data.wrong       or 0) | int %}
+
+  {# ---------- Accuracy (no division by zero) ---------- #}
+  {% set answered = correct + wrong %}
+  {% set accuracy = ((correct / answered) * 100) if answered > 0 else 0 %}
+  {% set accuracy = 100 if accuracy > 100 else accuracy %}
+
+  <style>
+    :root {
+      --blue-dark: #0b2a6f;
+      --blue: #1d4ed8;
+      --blue-light: #3b82f6;
+      --blue-soft: #eff6ff;
+      --bg: #f3f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #5b6678;
+      --border: #e2e8f0;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --red: #b91c1c;
+      --red-soft: #fee2e2;
+      --amber: #92400e;
+      --amber-soft: #fef3c7;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a:focus-visible {
+      outline: 3px solid #f59e0b;
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+
+    /* ---------- Header ---------- */
+    .header {
+      background: linear-gradient(120deg, var(--blue-dark) 0%, var(--blue) 60%, var(--blue-light) 100%);
+      color: #fff;
+      padding: 32px 20px 64px;
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .header h1 { margin: 0 0 6px; font-size: 2rem; line-height: 1.25; }
+    .header p { margin: 0; color: #dbeafe; }
+
+    .back-link {
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      padding: 9px 18px;
+      border-radius: 8px;
+    }
+    .back-link:hover { background: rgba(255, 255, 255, 0.15); }
+
+    /* ---------- Main ---------- */
+    .container {
+      max-width: 1100px;
+      margin: -40px auto 0;
+      padding: 0 20px 56px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    /* ---------- Stat cards ---------- */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .stat { border-top: 4px solid var(--accent, var(--blue)); padding: 18px; }
+    .stat .label { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .stat .value { margin: 4px 0 0; font-size: 2rem; font-weight: 700; line-height: 1.2; }
+    .stat.s1 { --accent: #1d4ed8; }
+    .stat.s2 { --accent: #0891b2; }
+    .stat.s3 { --accent: #d97706; }
+    .stat.s4 { --accent: #15803d; }
+    .stat.s5 { --accent: #b91c1c; }
+
+    /* ---------- Section cards ---------- */
+    .section-title { margin: 0 0 14px; font-size: 1.2rem; color: var(--blue-dark); }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .progress-top .big { font-size: 2.2rem; font-weight: 700; color: var(--blue-dark); }
+    .progress-top .small { color: var(--muted); }
+
+    .bar {
+      height: 16px;
+      background: var(--red-soft);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+      border-radius: 99px;
+    }
+    .bar-legend {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+    .bar-legend .ok { color: var(--green); font-weight: 600; }
+    .bad { color: var(--red); font-weight: 600; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    /* ---------- Guidance ---------- */
+    .level {
+      display: inline-block;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+    .level.low  { background: var(--red-soft);   color: var(--red); }
+    .level.mid  { background: var(--amber-soft); color: var(--amber); }
+    .level.good { background: var(--blue-soft);  color: var(--blue-dark); }
+    .level.top  { background: var(--green-soft); color: var(--green); }
+
+    .guidance p { margin: 0 0 10px; }
+    .guidance ul { margin: 0; padding-left: 20px; }
+    .guidance li { margin-bottom: 4px; }
+
+    /* ---------- Empty state ---------- */
+    .empty { text-align: center; padding: 34px 22px; }
+    .empty .emoji { font-size: 2.4rem; }
+    .empty h2 { margin: 8px 0; color: var(--blue-dark); }
+    .empty p { max-width: 460px; margin: 0 auto 18px; color: var(--muted); }
+
+    .btn {
+      display: inline-block;
+      background: var(--blue);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 11px 24px;
+      border-radius: 8px;
+      border: 2px solid var(--blue);
+    }
+    .btn:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+    .btn.outline { background: #fff; color: var(--blue); }
+    .btn.outline:hover { background: var(--blue-soft); }
+
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 960px) {
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .header { padding: 24px 16px 60px; }
+      .header h1 { font-size: 1.55rem; }
+      .container { padding: 0 14px 40px; }
+      .stats { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .stat .value { font-size: 1.6rem; }
+      .actions .btn { width: 100%; text-align: center; }
+    }
+    @media (max-width: 380px) {
+      .stats { grid-template-columns: 1fr; }
+    }
+    /* ---------- History bar ---------- */
+    .history-bar {
+      height: 8px;
+      background: var(--border);
+      border-radius: 8px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .history-bar-fill {
+      height: 100%;
+      width: 0;
+      background: #2563eb;
+      border-radius: 8px;
+    }
+        /* ---------- Performance trend chart ---------- */
+    .trend-sub { color: var(--muted); margin: 0 0 14px; }
+    .trend-wrap { position: relative; width: 100%; }
+    .trend-wrap svg { display: block; width: 100%; height: auto; }
+    .trend-tooltip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      background: var(--blue-dark);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      white-space: pre;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s;
+      z-index: 5;
+    }
+    .trend-tooltip.show { opacity: 1; }
+    .trend-note { color: var(--muted); margin: 10px 0 0; font-size: 0.9rem; }
+  </style>
+</head>
+
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <div>
+        <h1>Readiness Analytics</h1>
+        <p>Track your aptitude preparation and see how placement-ready you are.</p>
+      </div>
+      <a class="back-link" href="/dashboard">&larr; Back to Dashboard</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Statistic cards -->
+    <section class="stats" aria-label="Aptitude statistics">
+      <div class="card stat s1">
+        <p class="label">Tests completed</p>
+        <p class="value">{{ total }}</p>
+      </div>
+      <div class="card stat s2">
+        <p class="label">Average score</p>
+        <p class="value">{{ "%.2f"|format(avg) }}%</p>
+      </div>
+      <div class="card stat s3">
+        <p class="label">Best score</p>
+        <p class="value">{{ "%.2f"|format(best) }}%</p>
+      </div>
+      <div class="card stat s4">
+        <p class="label">Correct answers</p>
+        <p class="value">{{ correct }}</p>
+      </div>
+      <div class="card stat s5">
+        <p class="label">Wrong answers</p>
+        <p class="value">{{ wrong }}</p>
+      </div>
+    </section>
+
+    {% if total == 0 %}
+
+      <!-- No tests yet -->
+      <section class="card empty">
+        <div class="emoji" aria-hidden="true">🚀</div>
+        <h2>Take your first aptitude test</h2>
+        <p>
+          You have not completed any aptitude tests yet. Take your first test to
+          see your accuracy, your scores and personalised preparation guidance here.
+        </p>
+        <a class="btn" href="/aptitude">Start Aptitude Test</a>
+      </section>
+
+    {% else %}
+
+      <div class="two-col">
+
+        <!-- Accuracy -->
+        <section class="card">
+          <h2 class="section-title">Answer accuracy</h2>
+
+          {% if answered > 0 %}
+            <div class="progress-top">
+              <span class="big">{{ "%.1f"|format(accuracy) }}%</span>
+              <span class="small">{{ correct }} correct out of {{ answered }} answers</span>
+            </div>
+            <div class="bar" role="progressbar" aria-label="Correct answer accuracy"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ accuracy|round|int }}">
+              <div class="bar-fill" id="accuracyBar"></div>
+            </div>
+            <div class="bar-legend">
+              <span class="ok">{{ correct }} correct</span>
+              <span class="bad">{{ wrong }} wrong</span>
+            </div>
+          {% else %}
+            <p>No answer data is available yet. Complete a test to see your accuracy.</p>
+          {% endif %}
+        </section>
+
+        <!-- Personalized Placement Plan -->
+        <section class="card guidance">
+          <h2 class="section-title">Your Personalized Placement Plan</h2>
+
+          {% if avg < 40 %}
+            <span class="level low">Foundation Level</span>
+            <p>Your current average is {{ "%.1f"|format(avg) }}%. Focus on strengthening your basics.</p>
+            <ul>
+              <li>Practise percentages, ratios, averages and number systems.</li>
+              <li>Review incorrect answers after every aptitude test.</li>
+              <li>Follow a 20-30 minute daily aptitude practice routine.</li>
+              <li>Retake a test after revising the topics.</li>
+            </ul>
+          {% elif avg < 60 %}
+            <span class="level mid">Developing Level</span>
+            <p>Your current average is {{ "%.1f"|format(avg) }}%. Build consistency through regular practice.</p>
+            <ul>
+              <li>Identify difficult question types and practise them first.</li>
+              <li>Revise formulas and learn calculation shortcuts.</li>
+              <li>Review wrong answers and aim to improve your next score.</li>
+              <li>Practise common HR interview questions.</li>
+            </ul>
+          {% elif avg < 80 %}
+            <span class="level good">Almost Placement-Ready</span>
+            <p>Your current average is {{ "%.1f"|format(avg) }}%. Improve speed and accuracy.</p>
+            <ul>
+              <li>Attempt timed aptitude mock tests.</li>
+              <li>Focus on difficult questions and avoid repeated mistakes.</li>
+              <li>Improve your resume and project explanations.</li>
+              <li>Practise HR interview answers aloud.</li>
+            </ul>
+          {% else %}
+            <span class="level top">Strong Performance</span>
+            <p>Your current average is {{ "%.1f"|format(avg) }}%. Maintain your performance and prepare for challenging assessments.</p>
+            <ul>
+              <li>Practise advanced aptitude questions under time limits.</li>
+              <li>Take mock tests to maintain consistent scores.</li>
+              <li>Prepare technical and HR interview questions.</li>
+              <li>Review your resume and practise explaining your projects.</li>
+            </ul>
+          {% endif %}
+
+          <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border);">
+            <h3 style="margin-bottom: 8px;">Your next target</h3>
+
+            {% if avg < 60 %}
+              <p>Aim to achieve an average score of at least 60% in your next tests.</p>
+            {% elif avg < 80 %}
+              <p>Aim to reach an average score of at least 80%.</p>
+            {% else %}
+              <p>Aim to maintain 80% or higher while improving your speed.</p>
+            {% endif %}
+
+            {% if accuracy < 70 %}
+              <p><strong>Accuracy focus:</strong> Review wrong answers carefully before attempting more questions.</p>
+            {% else %}
+              <p><strong>Accuracy focus:</strong> Maintain your accuracy while practising under time limits.</p>
+            {% endif %}
+          </div>
+        </section>
+
+      </div>
+      
+<!-- Aptitude Performance Trend -->
+<section class="card" style="margin-top: 22px;">
+  <h2 class="section-title">Aptitude Performance Trend</h2>
+  <p class="trend-sub">Your percentage score in each completed aptitude test.</p>
+
+  <div id="trendData" hidden>
+    {% for test in (test_history or []) %}
+      <span data-percentage="{{ test.percentage|float }}" data-date="{{ test.completed_at }}"></span>
+    {% endfor %}
+  </div>
+
+  <div class="trend-wrap" id="trendWrap">
+    <div class="trend-tooltip" id="trendTooltip" role="status"></div>
+  </div>
+
+  <p class="trend-note" id="trendHint" hidden>Complete more tests to see your score trend as a line.</p>
+  <p class="trend-note" id="trendEmpty" hidden>No test data available yet to draw a trend.</p>
+</section>
+
+      <!-- Aptitude Performance History -->
+      <section class="card" style="margin-top: 22px;">
+        <h2 class="section-title">Aptitude Performance History</h2>
+        <p style="color: var(--muted); margin-bottom: 18px;">
+          Track your score in each completed aptitude test.
+        </p>
+
+        {% if test_history %}
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left;">
+              <thead>
+                <tr style="background: var(--blue-soft);">
+                  <th style="padding: 12px;">Test</th>
+                  <th style="padding: 12px;">Score</th>
+                  <th style="padding: 12px;">Percentage</th>
+                  <th style="padding: 12px;">Completed At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for test in test_history %}
+                <tr style="border-bottom: 1px solid var(--border);">
+                  <td style="padding: 12px;">Test {{ loop.index }}</td>
+                  <td style="padding: 12px;">{{ test.score }} / {{ test.total_questions }}</td>
+                  <td style="padding: 12px;">
+                    <strong>{{ "%.1f"|format(test.percentage|float) }}%</strong>
+                    <div class="history-bar">
+                      <div class="history-bar-fill" data-score="{{ test.percentage|float|round|int }}"></div>
+                    </div>
+                  </td>
+                  <td style="padding: 12px;">{{ test.completed_at }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p>No aptitude test history available yet. Complete a test to see your progress.</p>
+        {% endif %}
+      </section>
+
+      <div class="actions">
+        <a class="btn" href="/aptitude">Take Another Test</a>
+        <a class="btn outline" href="/dashboard">Back to Dashboard</a>
+      </div>
+
+    {% endif %}
+
+  </main>
+
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var bar = document.getElementById("accuracyBar");
+      var accuracy = Number("{{ accuracy|round|int }}");
+      if (bar) {
+        bar.style.width = Math.min(100, Math.max(0, accuracy)) + "%";
+      }
+
+      document.querySelectorAll(".history-bar-fill").forEach(function (fill) {
+        var score = parseFloat(fill.getAttribute("data-score")) || 0;
+        fill.style.width = Math.min(100, Math.max(0, score)) + "%";
+      });
+    });
+  </script>
+</body>
+  <script>
+    /* Aptitude Performance Trend chart (plain JS + SVG) */
+    (function () {
+      var NS = "http://www.w3.org/2000/svg";
+      var wrap = document.getElementById("trendWrap");
+      var tip = document.getElementById("trendTooltip");
+      var emptyMsg = document.getElementById("trendEmpty");
+      var hint = document.getElementById("trendHint");
+      if (!wrap || !tip) { return; }
+
+      // Read scores from the data attributes rendered by Jinja
+      var tests = [];
+      document.querySelectorAll("#trendData span").forEach(function (item) {
+        var p = parseFloat(item.getAttribute("data-percentage"));
+        if (isNaN(p)) { p = 0; }
+        tests.push({
+          pct: Math.min(100, Math.max(0, p)),
+          date: item.getAttribute("data-date") || ""
+        });
+      });
+
+      // Zero tests
+      if (tests.length === 0) {
+        wrap.hidden = true;
+        if (emptyMsg) { emptyMsg.hidden = false; }
+        return;
+      }
+      // One test
+      if (tests.length === 1 && hint) { hint.hidden = false; }
+
+      function make(name, attrs) {
+        var node = document.createElementNS(NS, name);
+        for (var key in attrs) {
+          if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+            node.setAttribute(key, attrs[key]);
+          }
+        }
+        return node;
+      }
+
+      var dots = [];
+
+      function hideTip() {
+        tip.classList.remove("show");
+        dots.forEach(function (d) { d.setAttribute("r", 5); });
+      }
+
+      function draw() {
+        var old = wrap.querySelector("svg");
+        if (old) { wrap.removeChild(old); }
+        dots = [];
+
+        var W = Math.max(280, wrap.clientWidth);
+        var H = W < 480 ? 260 : 320;
+        var m = { top: 20, right: 24, bottom: 48, left: 50 };
+        var pw = W - m.left - m.right;
+        var ph = H - m.top - m.bottom;
+        var n = tests.length;
+
+        function xFor(i) { return n === 1 ? m.left + pw / 2 : m.left + (pw * i) / (n - 1); }
+        function yFor(v) { return m.top + ph - (v / 100) * ph; }
+
+        var svg = make("svg", {
+          viewBox: "0 0 " + W + " " + H,
+          role: "img",
+          "aria-label": "Line chart of aptitude test percentages"
+        });
+
+        // Y-axis grid lines and labels (0% to 100%)
+        for (var v = 0; v <= 100; v += 20) {
+          var gy = yFor(v);
+          svg.appendChild(make("line", {
+            x1: m.left, x2: W - m.right, y1: gy, y2: gy,
+            stroke: v === 0 ? "#94a3b8" : "#e2e8f0", "stroke-width": 1
+          }));
+          var yl = make("text", {
+            x: m.left - 8, y: gy + 4, "text-anchor": "end",
+            "font-size": 12, fill: "#5b6678"
+          });
+          yl.textContent = v + "%";
+          svg.appendChild(yl);
+        }
+
+        // X-axis labels (test numbers); thin out if there are many tests
+        var maxLabels = Math.max(1, Math.floor(pw / 36));
+        var step = Math.ceil(n / maxLabels);
+        for (var i = 0; i < n; i++) {
+          if (i % step !== 0 && i !== n - 1) { continue; }
+          var xl = make("text", {
+            x: xFor(i), y: H - m.bottom + 20, "text-anchor": "middle",
+            "font-size": 12, fill: "#5b6678"
+          });
+          xl.textContent = String(i + 1);
+          svg.appendChild(xl);
+        }
+
+        // Axis titles
+        var xt = make("text", {
+          x: m.left + pw / 2, y: H - 8, "text-anchor": "middle",
+          "font-size": 12, "font-weight": "600", fill: "#1e293b"
+        });
+        xt.textContent = "Test number";
+        svg.appendChild(xt);
+
+        var yMid = m.top + ph / 2;
+        var yt = make("text", {
+          x: 12, y: yMid, "text-anchor": "middle",
+          "font-size": 12, "font-weight": "600", fill: "#1e293b",
+          transform: "rotate(-90 12 " + yMid + ")"
+        });
+        yt.textContent = "Score (%)";
+        svg.appendChild(yt);
+
+        // Blue connecting line (needs 2+ points)
+        if (n > 1) {
+          var pts = tests.map(function (t, idx) {
+            return xFor(idx) + "," + yFor(t.pct);
+          }).join(" ");
+          svg.appendChild(make("polyline", {
+            points: pts, fill: "none", stroke: "#2563eb",
+            "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round"
+          }));
+        }
+
+        // Points + hover targets
+        tests.forEach(function (t, idx) {
+          var cx = xFor(idx);
+          var cy = yFor(t.pct);
+
+          var dot = make("circle", {
+            cx: cx, cy: cy, r: 5, fill: "#2563eb", stroke: "#ffffff", "stroke-width": 2
+          });
+          svg.appendChild(dot);
+          dots.push(dot);
+
+          var hit = make("circle", {
+            cx: cx, cy: cy, r: 16, fill: "transparent", tabindex: "0",
+            "class": "trend-hit", style: "cursor: pointer; outline: none;",
+            "aria-label": "Test " + (idx + 1) + ": " + t.pct.toFixed(1) + " percent"
+          });
+
+          function showTip() {
+            hideTip();
+            dot.setAttribute("r", 7);
+            tip.textContent = "Test " + (idx + 1) + ": " + t.pct.toFixed(1) + "%" +
+                              (t.date ? "\n" + t.date : "");
+            tip.style.left = Math.min(W - 70, Math.max(70, cx)) + "px";
+            tip.style.top = cy + "px";
+            tip.style.transform = cy < 70 ? "translate(-50%, 18px)" : "translate(-50%, -125%)";
+            tip.classList.add("show");
+          }
+
+          hit.addEventListener("mouseenter", showTip);
+          hit.addEventListener("focus", showTip);
+          hit.addEventListener("click", showTip);   // tap on touch screens
+          hit.addEventListener("mouseleave", hideTip);
+          hit.addEventListener("blur", hideTip);
+          svg.appendChild(hit);
+        });
+
+        wrap.insertBefore(svg, tip);
+      }
+
+      // Hide tooltip when tapping elsewhere
+      document.addEventListener("click", function (e) {
+        var cls = e.target && e.target.getAttribute ? e.target.getAttribute("class") : "";
+        if (cls !== "trend-hit") { hideTip(); }
+      });
+
+      draw();
+
+      // Redraw when the window is resized so the chart stays responsive
+      var resizeTimer;
+      window.addEventListener("resize", function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(draw, 150);
+      });
+    })();
+  </script>
+</html>

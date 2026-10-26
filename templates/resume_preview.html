@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ full_name }} - Resume</title>
+<style>
+    :root {
+        --text-dark: #1a1a1a;
+        --text-mid: #333333;
+        --text-light: #555555;
+        --line-color: #1a1a1a;
+        --accent: #1f4e79;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+        background-color: #e9e9e9;
+        color: var(--text-dark);
+        line-height: 1.5;
+        font-size: 14px;
+    }
+
+    .page-wrapper {
+        max-width: 850px;
+        margin: 20px auto;
+    }
+
+    .resume-container {
+        background: #ffffff;
+        width: 100%;
+        max-width: 210mm;
+        min-height: 297mm;
+        margin: 0 auto;
+        padding: 18mm 16mm;
+        box-shadow: 0 0 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .resume-header {
+        text-align: center;
+        border-bottom: 2px solid var(--line-color);
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+    }
+
+    .resume-header h1 {
+        font-size: 26px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--text-dark);
+        margin-bottom: 6px;
+    }
+
+    .contact-info {
+        font-size: 12.5px;
+        color: var(--text-mid);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px 10px;
+    }
+
+    .contact-info span:not(:last-child)::after {
+        content: "|";
+        margin-left: 10px;
+        color: #999;
+    }
+
+    .contact-info a {
+        color: var(--accent);
+        text-decoration: none;
+    }
+
+    .section {
+        margin-bottom: 14px;
+    }
+
+    .section-title {
+        font-size: 14.5px;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--accent);
+        border-bottom: 1px solid var(--line-color);
+        padding-bottom: 2px;
+        margin-bottom: 8px;
+    }
+
+    .section-content {
+        font-size: 13px;
+        color: var(--text-mid);
+    }
+
+    .objective-text {
+        text-align: justify;
+    }
+
+    .edu-entry {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
+    }
+
+    .edu-entry .edu-main {
+        font-weight: bold;
+        color: var(--text-dark);
+    }
+
+    .edu-entry .edu-year {
+        font-style: italic;
+        color: var(--text-light);
+        white-space: nowrap;
+    }
+
+    .edu-details {
+        font-size: 12.5px;
+        color: var(--text-light);
+        margin-bottom: 8px;
+        margin-top: -3px;
+    }
+
+    .skills-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        list-style: none;
+    }
+
+    .skills-list li {
+        background: #f0f4f8;
+        border: 1px solid #d5dee6;
+        border-radius: 3px;
+        padding: 3px 10px;
+        font-size: 12.5px;
+        color: var(--text-mid);
+    }
+
+    .project-entry {
+        margin-bottom: 10px;
+    }
+
+    .project-title {
+        font-weight: bold;
+        color: var(--text-dark);
+        font-size: 13.5px;
+    }
+
+    .project-description {
+        margin-top: 2px;
+        text-align: justify;
+        color: var(--text-mid);
+    }
+
+    ul.plain-list {
+        padding-left: 18px;
+    }
+
+    ul.plain-list li {
+        margin-bottom: 4px;
+    }
+
+    .print-btn-wrapper {
+        text-align: center;
+        margin: 16px auto;
+    }
+
+    .print-btn {
+        background-color: var(--accent);
+        color: #ffffff;
+        border: none;
+        padding: 10px 26px;
+        font-size: 14px;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .print-btn:hover {
+        background-color: #163a5c;
+    }
+    .back-btn {
+    margin-left: 10px;
+    background-color: #555;
+}
+
+.back-btn:hover {
+    background-color: #333;
+}
+
+    @media print {
+        body {
+            background: #ffffff;
+        }
+
+        .page-wrapper {
+            margin: 0;
+        }
+
+        .resume-container {
+            box-shadow: none;
+            margin: 0;
+            padding: 12mm 14mm;
+            width: 100%;
+            min-height: auto;
+        }
+
+        .print-btn-wrapper {
+            display: none;
+        }
+
+        @page {
+            size: A4;
+            margin: 10mm;
+        }
+    }
+</style>
+</head>
+<body>
+
+    <div class="print-btn-wrapper">
+    <button class="print-btn" onclick="window.print()">Download Resume as PDF</button>
+    <button class="print-btn back-btn" onclick="history.back()">
+        Back to Resume Builder
+    </button>
+</div>
+
+    <div class="page-wrapper">
+        <div class="resume-container">
+
+            <!-- Header: Name & Contact -->
+            <div class="resume-header">
+                <h1>{{ full_name }}</h1>
+                <div class="contact-info">
+                    {% if email %}<span>{{ email }}</span>{% endif %}
+                    {% if phone %}<span>{{ phone }}</span>{% endif %}
+                    {% if location %}<span>{{ location }}</span>{% endif %}
+                    {% if linkedin %}<span><a href="{{ linkedin }}" target="_blank">LinkedIn</a></span>{% endif %}
+                    {% if github %}<span><a href="{{ github }}" target="_blank">GitHub</a></span>{% endif %}
+                </div>
+            </div>
+
+            <!-- Career Objective -->
+            {% if career_objective %}
+            <div class="section">
+                <div class="section-title">Career Objective</div>
+                <div class="section-content objective-text">
+                    {{ career_objective }}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Education -->
+            {% if education %}
+            <div class="section">
+                <div class="section-title">Education</div>
+                <div class="section-content">
+                    {% for edu in education %}
+                    <div class="edu-entry">
+                        <span class="edu-main">{{ edu.degree }}{% if edu.institution %}, {{ edu.institution }}{% endif %}</span>
+                        <span class="edu-year">{% if edu.year %}{{ edu.year }}{% endif %}</span>
+                    </div>
+                    {% if edu.percentage or edu.cgpa %}
+                    <div class="edu-details">
+                        {% if edu.cgpa %}CGPA: {{ edu.cgpa }}{% endif %}
+                        {% if edu.percentage %}{% if edu.cgpa %} | {% endif %}Percentage: {{ edu.percentage }}{% endif %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Technical Skills -->
+            {% if technical_skills %}
+            <div class="section">
+            <div class="section-title">Technical Skills</div>
+            <div class="section-content">
+             {% for skill in technical_skills %}
+            {{ skill }}{% if not loop.last %}, {% endif %}
+            {% endfor %}
+             </div>
+            </div>
+            {% endif %}
+
+            <!-- Projects -->
+            {% if projects %}
+            <div class="section">
+                <div class="section-title">Projects</div>
+                <div class="section-content">
+                    {% for project in projects %}
+                    <div class="project-entry">
+                        <div class="project-title">{{ project.title }}</div>
+                        <div class="project-description">{{ project.description }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Certifications -->
+            {% if certifications %}
+            <div class="section">
+                <div class="section-title">Certifications</div>
+                <div class="section-content">
+                    <ul class="plain-list">
+                        {% for cert in certifications %}
+                        <li>{{ cert }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Areas of Interest -->
+            {% if interests %}
+            <div class="section">
+                <div class="section-title">Areas of Interest</div>
+                <div class="section-content">
+                    <ul class="plain-list">
+                        {% for interest in interests %}
+                        <li>{{ interest }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+
+</body>
+</html>

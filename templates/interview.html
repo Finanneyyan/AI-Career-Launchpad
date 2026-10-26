@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HR Interview Simulator | AI Career Launchpad</title>
+
+  <style>
+    /* ---------- Colour and size settings (change them here) ---------- */
+    :root {
+      --navy: #12263f;
+      --blue: #1d5fd1;
+      --blue-dark: #174aa5;
+      --sky: #eaf1fc;
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #5b6575;
+      --border: #d5dbe6;
+      --green: #1b7a46;
+      --green-bg: #e7f5ed;
+      --amber: #8a5a00;
+      --amber-bg: #fff4dc;
+      --red: #b3261e;
+      --red-bg: #fdeceb;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar .brand { font-weight: 700; font-size: 1.05rem; }
+    .topbar a {
+      color: #fff;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    .topbar a:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* ---------- Page layout ---------- */
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+
+    h1 { margin: 0 0 8px; font-size: 2rem; color: var(--navy); line-height: 1.25; }
+
+    .welcome {
+      background: var(--sky);
+      border-left: 5px solid var(--blue);
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      margin-bottom: 24px;
+    }
+    .welcome p { margin: 0; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    /* ---------- Progress ---------- */
+    .progress-row {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .progress-row strong { color: var(--navy); }
+
+    .progress-track {
+      height: 10px;
+      background: #e4e9f2;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: var(--blue);
+      transition: width 0.3s ease;
+    }
+
+    /* ---------- Question and answer ---------- */
+    .question {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 0 0 6px;
+      line-height: 1.35;
+    }
+    .hint { margin: 0 0 16px; color: var(--muted); font-size: 0.95rem; }
+
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      padding: 12px;
+      font: inherit;
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      resize: vertical;
+    }
+    textarea:disabled { background: #eef1f6; color: var(--muted); }
+    textarea.invalid { border-color: var(--red); }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .error {
+      color: var(--red);
+      background: var(--red-bg);
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin: 12px 0 0;
+      font-weight: 600;
+    }
+
+    /* ---------- Buttons ---------- */
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+
+    button, .button-link {
+      font: inherit;
+      font-weight: 600;
+      padding: 11px 24px;
+      border: 2px solid var(--blue);
+      border-radius: 8px;
+      cursor: pointer;
+      background: var(--blue);
+      color: #fff;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button:hover:not(:disabled), .button-link:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+    button.secondary { background: #fff; color: var(--blue); }
+    button.secondary:hover:not(:disabled) { background: var(--sky); border-color: var(--blue); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Clear focus state for keyboard users */
+    button:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible {
+      outline: 3px solid #f5a623;
+      outline-offset: 2px;
+    }
+    textarea:focus-visible { border-color: var(--blue); }
+
+    /* ---------- Feedback ---------- */
+    .feedback {
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: #fafbfd;
+    }
+    .feedback.good { background: var(--green-bg); border-color: #a9d9bd; }
+    .feedback.ok   { background: var(--amber-bg); border-color: #efd18a; }
+    .feedback.low  { background: var(--red-bg);   border-color: #efb4b0; }
+
+    .score { font-size: 1.6rem; font-weight: 700; color: var(--navy); margin: 0; }
+    .score-note { font-size: 0.85rem; color: var(--muted); margin: 0 0 12px; }
+    .feedback h3 { margin: 12px 0 4px; font-size: 1rem; }
+    .feedback ul { margin: 0; padding-left: 20px; }
+
+    /* ---------- Completion ---------- */
+    .complete { text-align: center; }
+    .complete h2 { color: var(--navy); margin-top: 0; }
+    .summary {
+      margin: 16px auto;
+      max-width: 420px;
+      text-align: left;
+      border-top: 1px solid var(--border);
+    }
+    .summary div {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .complete .actions { justify-content: center; }
+
+    .disclaimer {
+      margin-top: 20px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .hidden { display: none; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* ---------- Mobile ---------- */
+    @media (max-width: 600px) {
+      h1 { font-size: 1.55rem; }
+      .card { padding: 16px; }
+      .question { font-size: 1.2rem; }
+      .actions button, .actions .button-link { width: 100%; text-align: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .progress-fill { transition: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <span class="brand">AI Career Launchpad</span>
+    <!-- Change this link if your dashboard route is different -->
+    <a href="/dashboard">Back to Dashboard</a>
+  </header>
+
+  <main class="container">
+    <h1>HR Interview Simulator</h1>
+
+    <div class="welcome">
+      <p>
+        Welcome! Practising your answers out loud and in writing builds confidence before
+        the real interview. Answer each common HR question in your own words, then read
+        the feedback and try to improve.
+      </p>
+    </div>
+
+    <!-- ===== Interview section ===== -->
+    <section class="card" id="interviewCard" aria-labelledby="questionText">
+
+      <div class="progress-row">
+        <span>Question <strong id="currentNumber">1</strong> of <strong id="totalNumber">5</strong></span>
+        <span>Completed: <strong id="completedCount">0</strong></span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="Interview progress"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <h2 class="question" id="questionText"></h2>
+      <p class="hint" id="questionHint"></p>
+
+      <label for="answerBox">Your answer</label>
+      <textarea id="answerBox" placeholder="Type your answer here..." aria-describedby="wordCount answerError"></textarea>
+
+      <div class="meta-row">
+        <span id="wordCount">0 words</span>
+        <span>Minimum: <span id="minWordsLabel">15</span> words</span>
+      </div>
+
+      <p class="error hidden" id="answerError" role="alert"></p>
+
+      <div class="actions">
+        <button type="button" id="submitBtn">Submit Answer</button>
+        <button type="button" id="nextBtn" class="secondary hidden">Next Question</button>
+      </div>
+
+      <!-- Feedback appears here after submission -->
+      <div class="feedback hidden" id="feedbackBox" aria-live="polite">
+        <p class="score" id="scoreText"></p>
+        <p class="score-note">Basic practice score based on answer length, sentence count and
+          helpful keywords. This is not an AI evaluation.</p>
+        <h3>Feedback</h3>
+        <ul id="feedbackList"></ul>
+      </div>
+    </section>
+
+    <!-- ===== Completion section ===== -->
+    <section class="card complete hidden" id="completeCard" aria-live="polite">
+      <h2>Interview practice complete!</h2>
+      <p>Well done. You answered all <strong id="finalTotal">5</strong> questions.</p>
+
+      <div class="summary">
+        <div><span>Questions completed</span><strong id="finalCompleted">0</strong></div>
+        <div><span>Average practice score</span><strong id="finalAverage">0 / 100</strong></div>
+      </div>
+
+      <p>Tip: practise again and try to include a specific example in every answer.</p>
+
+      <div class="actions">
+        <button type="button" id="restartBtn">Practise Again</button>
+        <a class="button-link" href="/dashboard">Back to Dashboard</a>
+      </div>
+    </section>
+
+    <p class="disclaimer">
+      Scores in this version are a simple practice guide only. Smarter feedback may be added later.
+    </p>
+  </main>
+
+  <script>
+    // ---------- 1. Questions ----------
+    // 'keywords' are helpful words we look for in the answer (basic rule check).
+    const questions = [
+      {
+        text: "Tell me about yourself.",
+        hint: "Cover your education, key skills or projects, and what you are looking for next.",
+        keywords: ["student", "college", "project", "skills", "learn", "interested", "degree", "experience"],
+        tip: "Try a simple structure: present (who you are), past (what you studied or built), future (what you want)."
+      },
+      {
+        text: "What are your strengths?",
+        hint: "Pick two or three strengths and back each one with a short example.",
+        keywords: ["example", "team", "learn", "problem", "responsible", "communicate", "project", "led"],
+        tip: "Add a real example, such as a project or event, to prove each strength."
+      },
+      {
+        text: "What is one weakness you are working to improve?",
+        hint: "Be honest, choose a real weakness, and explain what you are doing to improve it.",
+        keywords: ["improve", "working", "learning", "practice", "learned", "overcome", "steps", "progress"],
+        tip: "Always finish with the action you are taking to improve, not just the weakness."
+      },
+      {
+        text: "Why should we hire you?",
+        hint: "Connect your skills and attitude to what the company needs.",
+        keywords: ["skills", "company", "contribute", "value", "team", "learn", "dedicated", "results"],
+        tip: "Link your skills directly to the role and show how you will add value to the team."
+      },
+      {
+        text: "Where do you see yourself in five years?",
+        hint: "Show realistic ambition that fits a career with the company.",
+        keywords: ["grow", "goal", "role", "skills", "company", "responsibility", "career", "contribute"],
+        tip: "Mention growth in skills and responsibility while staying focused on the role you are applying for."
+      }
+    ];
+
+    const MIN_WORDS = 15;      // shortest answer we accept
+    const GOOD_WORDS = 60;     // answer length that earns full length points
+
+    // ---------- 2. Page elements ----------
+    const interviewCard   = document.getElementById("interviewCard");
+    const completeCard    = document.getElementById("completeCard");
+    const currentNumberEl = document.getElementById("currentNumber");
+    const totalNumberEl   = document.getElementById("totalNumber");
+    const completedEl     = document.getElementById("completedCount");
+    const progressFill    = document.getElementById("progressFill");
+    const progressTrack   = document.getElementById("progressTrack");
+    const questionText    = document.getElementById("questionText");
+    const questionHint    = document.getElementById("questionHint");
+    const answerBox       = document.getElementById("answerBox");
+    const wordCountEl     = document.getElementById("wordCount");
+    const minWordsLabel   = document.getElementById("minWordsLabel");
+    const answerError     = document.getElementById("answerError");
+    const submitBtn       = document.getElementById("submitBtn");
+    const nextBtn         = document.getElementById("nextBtn");
+    const feedbackBox     = document.getElementById("feedbackBox");
+    const scoreText       = document.getElementById("scoreText");
+    const feedbackList    = document.getElementById("feedbackList");
+    const finalTotal      = document.getElementById("finalTotal");
+    const finalCompleted  = document.getElementById("finalCompleted");
+    const finalAverage    = document.getElementById("finalAverage");
+    const restartBtn      = document.getElementById("restartBtn");
+
+    // ---------- 3. Progress tracking ----------
+    let currentIndex = 0;
+    let completed = 0;
+    let scores = [];
+
+    // ---------- 4. Helper functions ----------
+    function countWords(text) {
+      const trimmed = text.trim();
+      if (trimmed === "") return 0;
+      return trimmed.split(/\s+/).length;
+    }
+
+    function countSentences(text) {
+      const parts = text.split(/[.!?]+/).filter(function (p) { return p.trim().length > 0; });
+      return parts.length;
+    }
+
+    function updateProgress() {
+      currentNumberEl.textContent = currentIndex + 1;
+      completedEl.textContent = completed;
+      const percent = Math.round((completed / questions.length) * 100);
+      progressFill.style.width = percent + "%";
+      progressTrack.setAttribute("aria-valuenow", percent);
+    }
+
+    function showError(message) {
+      answerError.textContent = message;
+      answerError.classList.remove("hidden");
+      answerBox.classList.add("invalid");
+      answerBox.focus();
+    }
+
+    function clearError() {
+      answerError.classList.add("hidden");
+      answerBox.classList.remove("invalid");
+    }
+
+    // ---------- 5. Basic practice score (simple rules, NOT AI) ----------
+    // Length: up to 50 points | Sentences: up to 20 points | Keywords: up to 30 points
+    function calculateScore(answer, question) {
+      const words = countWords(answer);
+      const sentences = countSentences(answer);
+      const lower = answer.toLowerCase();
+      const feedback = [];
+
+      // Length points
+      const lengthPoints = Math.min(words / GOOD_WORDS, 1) * 50;
+      if (words >= GOOD_WORDS) {
+        feedback.push("Good length: your answer has enough detail.");
+      } else {
+        feedback.push("Your answer is short. Aim for about " + GOOD_WORDS + " words with more detail.");
+      }
+
+      // Sentence points
+      const sentencePoints = Math.min(sentences / 4, 1) * 20;
+      if (sentences >= 3) {
+        feedback.push("Nice structure: you used several sentences to explain your point.");
+      } else {
+        feedback.push("Try using at least three sentences so your answer is easy to follow.");
+      }
+
+      // Keyword points
+      let found = 0;
+      question.keywords.forEach(function (word) {
+        if (lower.includes(word)) found++;
+      });
+      const keywordPoints = Math.min(found / 4, 1) * 30;
+      if (found >= 4) {
+        feedback.push("You used several relevant words for this question.");
+      } else {
+        feedback.push(question.tip);
+      }
+
+      const total = Math.round(lengthPoints + sentencePoints + keywordPoints);
+      return { score: total, feedback: feedback };
+    }
+
+    // ---------- 6. Show a question ----------
+    function showQuestion() {
+      const q = questions[currentIndex];
+      questionText.textContent = q.text;
+      questionHint.textContent = q.hint;
+
+      answerBox.value = "";
+      answerBox.disabled = false;
+      wordCountEl.textContent = "0 words";
+      clearError();
+
+      submitBtn.disabled = false;
+      submitBtn.classList.remove("hidden");
+      nextBtn.classList.add("hidden");
+      feedbackBox.classList.add("hidden");
+
+      updateProgress();
+      answerBox.focus();
+    }
+
+    // ---------- 7. Submit answer ----------
+    function submitAnswer() {
+      const answer = answerBox.value;
+      const words = countWords(answer);
+
+      // Validation
+      if (words === 0) {
+        showError("Please type an answer before submitting.");
+        return;
+      }
+      if (words < MIN_WORDS) {
+        showError("Your answer is too short (" + words + " words). Please write at least " + MIN_WORDS + " words.");
+        return;
+      }
+      clearError();
+
+      // Score and feedback
+      const result = calculateScore(answer, questions[currentIndex]);
+      scores.push(result.score);
+      completed++;
+
+      scoreText.textContent = "Basic practice score: " + result.score + " / 100";
+      feedbackList.innerHTML = "";
+      result.feedback.forEach(function (message) {
+        const li = document.createElement("li");
+        li.textContent = message;
+        feedbackList.appendChild(li);
+      });
+
+      feedbackBox.classList.remove("good", "ok", "low");
+      if (result.score >= 70) feedbackBox.classList.add("good");
+      else if (result.score >= 40) feedbackBox.classList.add("ok");
+      else feedbackBox.classList.add("low");
+      feedbackBox.classList.remove("hidden");
+
+      // Lock the answer and show the Next button
+      answerBox.disabled = true;
+      submitBtn.disabled = true;
+      submitBtn.classList.add("hidden");
+      nextBtn.textContent = (currentIndex === questions.length - 1) ? "Finish Interview" : "Next Question";
+      nextBtn.classList.remove("hidden");
+      updateProgress();
+      nextBtn.focus();
+    }
+
+    // ---------- 8. Next question or finish ----------
+    function goNext() {
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        showQuestion();
+      } else {
+        showCompletion();
+      }
+    }
+
+    function showCompletion() {
+      const total = scores.reduce(function (sum, s) { return sum + s; }, 0);
+      const average = scores.length ? Math.round(total / scores.length) : 0;
+
+      finalTotal.textContent = questions.length;
+      finalCompleted.textContent = completed;
+      finalAverage.textContent = average + " / 100";
+
+      interviewCard.classList.add("hidden");
+      completeCard.classList.remove("hidden");
+      restartBtn.focus();
+    }
+
+    function restart() {
+      currentIndex = 0;
+      completed = 0;
+      scores = [];
+      completeCard.classList.add("hidden");
+      interviewCard.classList.remove("hidden");
+      showQuestion();
+    }
+
+    // ---------- 9. Events ----------
+    answerBox.addEventListener("input", function () {
+      const words = countWords(answerBox.value);
+      wordCountEl.textContent = words + (words === 1 ? " word" : " words");
+      if (words > 0) clearError();
+    });
+    submitBtn.addEventListener("click", submitAnswer);
+    nextBtn.addEventListener("click", goNext);
+    restartBtn.addEventListener("click", restart);
+
+    // ---------- 10. Start ----------
+    totalNumberEl.textContent = questions.length;
+    minWordsLabel.textContent = MIN_WORDS;
+    showQuestion();
+  </script>
+</body>
+</html>

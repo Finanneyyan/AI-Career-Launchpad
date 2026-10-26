@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Aptitude Assessment | AI Career Launchpad</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+<nav>
+
+    <div class="logo">
+        AI Career Launchpad
+    </div>
+
+    <ul>
+        <li><a href="/">Home</a></li>
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/logout">Logout</a></li>
+    </ul>
+
+</nav>
+
+
+<div class="assessment-container">
+
+    <div class="assessment-header">
+
+        <h1>Aptitude Assessment</h1>
+
+        <p>
+            Test your aptitude skills and measure your placement readiness.
+        </p>
+
+    </div>
+
+
+    <div class="assessment-info">
+
+        <div>
+            <strong>Questions</strong>
+            <span>10</span>
+        </div>
+
+        <div>
+            <strong>Time</strong>
+            <span>10 Minutes</span>
+        </div>
+
+        <div>
+            <strong>Level</strong>
+            <span>Beginner</span>
+        </div>
+
+    </div>
+
+
+    <div class="progress-container">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+    </div>
+
+<div class="question-card">
+
+    <div class="question-number">
+            Question 1 of 10
+        </div>
+
+    
+        <h2>
+            What is 25% of 200?
+        </h2>
+
+        <div class="options">
+
+            <label>
+                <input type="radio" name="answer">
+                25
+            </label>
+
+            <label>
+                <input type="radio" name="answer">
+                40
+            </label>
+
+            <label>
+                <input type="radio" name="answer">
+                50
+            </label>
+
+            <label>
+                <input type="radio" name="answer">
+                75
+            </label>
+
+        </div>
+
+        <button class="primary-btn">
+            Next Question
+        </button>
+
+    </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/aptitude.js') }}"></script>
+</body>
+</html>
