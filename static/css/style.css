@@ -1105,3 +1105,97 @@ form button{
         font-size: 1.75rem;
     }
 }
+/* CareerFinder.AI Sticky Floating CTA */
+.career-finder-float {
+    position: fixed;
+    right: 24px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 9999;
+
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    overflow: hidden;
+
+    padding: 16px 26px;
+    border-radius: 50px;
+
+    background: linear-gradient(135deg, #00b4ff, #1a6bff);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+
+    box-shadow: 0 8px 24px rgba(26, 107, 255, 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    animation: cf-enter 0.6s cubic-bezier(.2, .9, .3, 1.2) 1s both,
+               cf-pulse 2.4s ease-out 2s infinite;
+}
+
+/* Shine sweep */
+.career-finder-float::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -80%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,.45), transparent);
+    transform: skewX(-20deg);
+}
+
+.career-finder-float:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(26, 107, 255, 0.45);
+}
+
+.career-finder-float:hover::before {
+    left: 130%;
+    transition: left 0.7s ease;
+}
+
+.career-finder-float .cf-arrow {
+    display: inline-block;
+    transition: transform 0.2s ease;
+}
+
+.career-finder-float:hover .cf-arrow {
+    transform: translateX(4px);
+}
+
+.career-finder-float:active {
+    transform: translateY(0) scale(0.97);
+}
+
+.career-finder-float:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px rgba(26, 107, 255, 0.5);
+}
+
+@keyframes cf-enter {
+    from { opacity: 0; transform: translateY(40px) scale(0.9); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cf-pulse {
+    0%   { box-shadow: 0 8px 24px rgba(26,107,255,.35), 0 0 0 0 rgba(26,107,255,.5); }
+    70%  { box-shadow: 0 8px 24px rgba(26,107,255,.35), 0 0 0 18px rgba(26,107,255,0); }
+    100% { box-shadow: 0 8px 24px rgba(26,107,255,.35), 0 0 0 0 rgba(26,107,255,0); }
+}
+
+@media (max-width: 600px) {
+    .career-finder-float {
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        padding: 14px 20px;
+        font-size: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .career-finder-float { animation: none; }
+    .career-finder-float::before { display: none; }
+}

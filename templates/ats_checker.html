@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATS Resume Checker</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#14192b;--mute:#5f6b85;--line:#dde3f0;--acc:#5b3df5;--good:#12a05c;--mid:#e8a100;--bad:#e5484d}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1220;--card:#171d31;--ink:#eef1fa;--mute:#9aa5c0;--line:#2a3350;--acc:#8b78ff}}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(26px,5vw,38px);margin-bottom:6px}
+h2{font-size:18px;margin-bottom:12px}
+.sub{color:var(--mute);margin-bottom:22px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+label.t{font-weight:600;display:block;margin-bottom:8px}
+textarea{width:100%;height:200px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+button,.file{border:0;border-radius:10px;padding:12px 22px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.go{background:var(--acc);color:#fff}
+.file{background:var(--line);color:var(--ink)}
+button:focus-visible,.file:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.st{color:var(--mute);font-size:14px}
+#out{margin-top:24px;display:grid;gap:16px}
+.score{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.ring{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ring span{background:var(--card);width:108px;height:108px;border-radius:50%;display:grid;place-items:center;font-size:36px;font-weight:800}
+.verdict{font-size:20px;font-weight:700;margin-bottom:4px}
+.bar{margin:9px 0;font-size:14px}
+.bar div{height:8px;background:var(--line);border-radius:4px;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.chk{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.chk:last-child{border:0}
+.chk b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;margin-top:2px}
+.chk small{display:block;color:var(--mute);font-size:13.5px}
+.p b{background:var(--good)}.w b{background:var(--mid)}.f b{background:var(--bad)}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;margin:3px}
+.chip em{font-style:normal;opacity:.7;margin-left:4px}
+.ok{background:rgba(18,160,92,.15);color:var(--good)}.no{background:rgba(229,72,77,.15);color:var(--bad)}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+[hidden]{display:none!important}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>ATS Resume Checker</h1>
+  <p class="sub">Check how well an Applicant Tracking System can read your resume, and which keywords from the job description you are missing. Runs in your browser; nothing is uploaded.</p>
+
+  <div class="cols">
+    <div class="card"><label class="t" for="resume">1. Your resume</label>
+      <textarea id="resume" placeholder="Upload a PDF, or paste your resume text here..."></textarea>
+      <div class="row"><label class="file">Upload resume PDF<input type="file" id="file" accept=".pdf,.txt" hidden></label><span id="st1" class="st"></span></div></div>
+    <div class="card"><label class="t" for="jd">2. Job description <span class="st">(optional)</span></label>
+      <textarea id="jd" placeholder="Optional. Add a job description to see which keywords you are missing..."></textarea>
+      <div class="row"><label class="file">Upload job description PDF<input type="file" id="jdfile" accept=".pdf,.txt" hidden></label><span id="st2" class="st"></span></div></div>
+  </div>
+  <div class="row"><button class="go" id="run">Check ATS score</button><button class="file" id="clear">Clear</button></div>
+
+  <div id="out" hidden>
+    <div class="card score">
+      <div class="ring" id="ring"><span id="total"></span></div>
+      <div style="flex:1;min-width:250px"><div class="verdict" id="verdict"></div><p class="st" id="vsub"></p><div id="bars" style="margin-top:8px"></div></div>
+    </div>
+    <div class="card"><h2 id="kwTitle">Keyword match</h2><div id="kwOk"></div><h2 id="missTitle" style="margin-top:14px">Missing keywords</h2><div id="kwNo"></div>
+      <p class="note">Add a missing keyword only if you truly have that skill, ideally inside a project or experience bullet, not just in a list.</p></div>
+    <div class="cols">
+      <div class="card"><h2>Format and readability</h2><div id="c-parse"></div></div>
+      <div class="card"><h2>Structure and contact</h2><div id="c-struct"></div></div>
+    </div>
+    <div class="card"><h2>Content quality</h2><div id="c-content"></div>
+      <p class="note">This is an estimate. Every ATS (Workday, Greenhouse, Lever, Taleo...) parses a little differently, so treat the score as a guide, not a guarantee.</p></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const SKILLS = ["javascript","typescript","python","java","c++","c#","go","rust","php","ruby","kotlin","swift","dart","react","angular","vue","next.js","node","express","django","flask","spring boot","spring","fastapi","html","css","tailwind","bootstrap","sql","mysql","postgresql","mongodb","redis","firebase","graphql","rest api","git","github","docker","kubernetes","aws","azure","gcp","linux","ci/cd","jenkins","terraform","flutter","react native","android","ios","machine learning","deep learning","nlp","tensorflow","pytorch","pandas","numpy","scikit-learn","power bi","tableau","excel","figma","agile","scrum","jira","testing","unit testing","selenium","devops","microservices","cybersecurity","networking","data structures","algorithms","oop"];
+const STOP = new Set("a an and are as at be by for from has have in is it its of on or that the this to was will with you your we our they their them can may must should would could not but if then than so such also etc per via using use used include including includes within across into over under about more most other any all each both new well able ability strong good excellent knowledge understanding experience experienced years year work working works team teams role roles job company candidate candidates required requirement requirements responsibilities responsibility preferred plus looking join help make ensure support skills skill related relevant like who what when where how while apply based least minimum degree".split(" "));
+const VERBS = ["built","developed","designed","led","created","implemented","launched","improved","reduced","increased","managed","automated","optimized","delivered","deployed","analysed","analyzed","architected","mentored","migrated","integrated","engineered","collaborated","streamlined","achieved","coordinated"];
+const WEAK = ["responsible for","worked on","hardworking","team player","duties included","helped with","good communication","hard working"];
+const HEAD = {Summary:/^(professional |career )?(summary|objective|profile)|^about me/i, Experience:/^(work |professional |relevant )?(experience|employment|internships?)/i, Education:/^(education|academic)/i, Skills:/^(technical |key |core )?(skills|competencies)|^technologies|^tech stack/i, Projects:/^(academic |personal |key )?projects?/i, Certifications:/^(certifications?|courses|achievements)/i};
+
+const rx = w => new RegExp("(^|[^a-z0-9+#])" + w.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&") + "(s|es)?($|[^a-z0-9+#])", "gi");
+const cnt = (t, w) => (t.match(rx(w)) || []).length;
+
+/* ---------- Keyword extraction from the job description ---------- */
+function extractKeywords(jd){
+  const low = jd.toLowerCase(), out = new Map();
+  SKILLS.forEach(s => { const c = cnt(low, s); if (c) out.set(s, {k:s, c, skill:1}); });
+  const toks = (low.match(/[a-z][a-z0-9+#.]*/g) || []).map(t => t.replace(/\.+$/,""));
+  const stem = w => w.length > 4 ? w.replace(/([^s])s$/,"$1") : w;
+  const skillWords = new Set([...out.keys()].flatMap(k => k.split(" ")));
+  const freq = {}, bi = {};
+  toks.forEach((t,i) => {
+    if (t.length < 3 || STOP.has(t) || skillWords.has(t)) return;
+    const s = stem(t); (freq[s] ||= {w:s, c:0}).c++;
+    const n = toks[i+1];
+    if (n && n.length > 2 && !STOP.has(n) && !skillWords.has(n)) bi[stem(t)+" "+stem(n)] = (bi[stem(t)+" "+stem(n)] || 0) + 1;
+  });
+  Object.values(freq).filter(f => f.c >= 2).forEach(f => out.set(f.w, {k:f.w, c:f.c}));
+  Object.entries(bi).filter(([,c]) => c >= 2).forEach(([b,c]) => out.set(b, {k:b, c}));
+  return [...out.values()].sort((a,b) => (b.skill||0)-(a.skill||0) || b.c-a.c).slice(0,30);
+}
+
+/* ---------- Main analysis ---------- */
+function analyse(text, jd, meta){
+  const rl = text.toLowerCase(), lines = text.split("\n").map(l => l.trim()).filter(Boolean);
+  const words = text.trim().split(/\s+/).length, checks = [], cat = {parse:[0,0], struct:[0,0], content:[0,0]};
+  const add = (c, pts, s, t, d) => { checks.push({c, s, t, d}); cat[c][1] += pts; cat[c][0] += s === "p" ? pts : s === "w" ? pts/2 : 0; };
+
+  // Format and readability (20)
+  add("parse", 8, text.length > 150 ? "p" : "f", text.length > 150 ? "Text can be read" : "Almost no readable text", text.length > 150 ? "An ATS can extract your text." : "This looks like a scanned image or a design-only PDF. An ATS will see an empty resume. Export a text-based PDF from Word or Google Docs.");
+  if (meta.wideRatio === null) add("parse", 6, "p", "Layout check", "Layout check needs a PDF upload. Upload your PDF for a column and table check.");
+  else if (meta.wideRatio > 0.3) add("parse", 6, "f", "Columns or tables detected", "Many lines have wide gaps, which usually means columns or tables. ATS often reads these in the wrong order. Use a single-column layout.");
+  else add("parse", 6, "p", "Single-column layout", "No columns or tables detected. Text should be read in the right order.");
+  const sym = /[\u2600-\u27BF\u{1F300}-\u{1FAFF}\uE000-\uF8FF]/u.test(text);
+  add("parse", 3, sym ? "w" : "p", sym ? "Icons or emoji found" : "No icons or emoji", sym ? "Icons and emoji can turn into broken characters. Use plain text for phone, email and links." : "Only plain characters found.");
+  const pages = meta.pages;
+  const lenOk = pages ? pages <= 2 : (words >= 200 && words <= 900);
+  add("parse", 3, lenOk ? "p" : "w", pages ? `${pages} page${pages>1?"s":""}` : `${words} words`, lenOk ? "Good length for most roles." : "Aim for 1 to 2 pages (roughly 250 to 800 words).");
+
+  // Structure and contact (20)
+  const email = /[\w.+-]+@[\w-]+\.[\w.]+/.test(text), phone = /(\+?\d[\d\s().-]{8,}\d)/.test(text), link = /linkedin\.com|github\.com/i.test(text);
+  add("struct", 4, email ? "p" : "f", email ? "Email found" : "No email found", email ? "Recruiters can contact you." : "Add a professional email in plain text at the top.");
+  add("struct", 3, phone ? "p" : "f", phone ? "Phone number found" : "No phone number found", phone ? "" : "Add a phone number at the top.");
+  add("struct", 3, link ? "p" : "w", link ? "LinkedIn or GitHub link found" : "No LinkedIn or GitHub link", link ? "" : "Add a profile link. Many ATS and recruiters look for it.");
+  const heads = Object.keys(HEAD).filter(k => lines.some(l => l.length < 40 && HEAD[k].test(l)));
+  const need = {Experience:3, Education:3, Skills:2};
+  Object.entries(need).forEach(([k,pts]) => add("struct", pts, heads.includes(k) ? "p" : "f", heads.includes(k) ? `"${k}" heading found` : `No "${k}" heading`, heads.includes(k) ? "" : `Use the standard heading "${k}" on its own line. Creative names like "My Journey" confuse an ATS.`));
+  const dates = (text.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(19|20)\d{2}|\b\d{1,2}\/(19|20)\d{2}|\b(19|20)\d{2}\s*[-–]\s*((19|20)\d{2}|present)/gi) || []).length;
+  add("struct", 2, dates >= 2 ? "p" : "w", dates >= 2 ? "Dates found" : "Few dates found", dates >= 2 ? "" : "Add dates like \"Jun 2024 - Aug 2024\" to each role and education entry.");
+
+  // Content quality (20)
+  const verbs = VERBS.filter(v => cnt(rl, v)).length;
+  add("content", 6, verbs >= 6 ? "p" : verbs >= 3 ? "w" : "f", `${verbs} strong action verbs`, verbs >= 6 ? "" : "Start bullets with verbs like built, led, improved, automated, deployed.");
+  const nums = (text.match(/\d+\s?(%|x\b|\+|k\b|users|clients|customers|ms\b)|[$₹]\s?\d+/gi) || []).length;
+  add("content", 6, nums >= 4 ? "p" : nums >= 2 ? "w" : "f", `${nums} measurable results`, nums >= 4 ? "" : "Add numbers: \"Reduced load time by 40%\", \"Used by 500 students\".");
+  const weak = WEAK.filter(w => rl.includes(w));
+  add("content", 4, weak.length === 0 ? "p" : weak.length < 3 ? "w" : "f", weak.length ? "Vague phrases found" : "No vague phrases", weak.length ? `Replace: ${weak.map(w => '"'+w+'"').join(", ")}. Say what you achieved instead.` : "");
+  const fp = (rl.match(/\b(i|my|me)\b/g) || []).length;
+  add("content", 4, fp <= 1 ? "p" : "w", fp <= 1 ? "No first-person pronouns" : "First-person pronouns used", fp <= 1 ? "" : "Avoid \"I\" and \"my\" in a resume. Start bullets with verbs instead.");
+
+  // Keywords (40)
+  let kwScore, kwOk = [], kwNo = [], hasJD = jd.trim().length > 20;
+  if (hasJD){
+    const kws = extractKeywords(jd);
+    kws.forEach(k => (cnt(rl, k.k) ? kwOk : kwNo).push(k));
+    const w = k => k.skill ? 2 : 1, tot = kws.reduce((a,k) => a + w(k), 0), got = kwOk.reduce((a,k) => a + w(k), 0);
+    kwScore = tot ? Math.round(got / tot * 40) : 20;
+  } else {
+    kwOk = SKILLS.filter(s => cnt(rl, s)).map(k => ({k, c:0}));
+    kwScore = Math.round(Math.min(kwOk.length, 10) / 10 * 40);
+  }
+  const parts = [["Keyword match", kwScore, 40]].concat([["Format and readability","parse"],["Structure and contact","struct"],["Content quality","content"]].map(([n,c]) => [n, Math.round(cat[c][0]), cat[c][1]]));
+  return {parts, checks, kwOk, kwNo, hasJD, total: parts.reduce((a,p) => a + p[1], 0)};
+}
+
+/* ---------- Rendering ---------- */
+const color = p => p >= 70 ? "var(--good)" : p >= 45 ? "var(--mid)" : "var(--bad)";
+const icon = {p:"✓", w:"!", f:"✗"};
+
+function render(r){
+  const t = r.total;
+  $("total").textContent = t;
+  $("ring").style.background = `conic-gradient(${color(t)} ${t*3.6}deg, var(--line) 0)`;
+  $("verdict").textContent = t >= 75 ? "Likely to pass ATS" : t >= 50 ? "Needs improvement" : "Likely to be filtered out";
+  $("vsub").textContent = r.hasJD ? "Score based on your resume and the job description." : "No job description added, so the keyword part is only an estimate. Add one for a real match.";
+  $("bars").innerHTML = r.parts.map(([n,s,m]) => { const pc = s/m*100;
+    return `<div class="bar"><b>${n}</b><span style="float:right">${s}/${m}</span><div><i style="width:${pc}%;background:${color(pc)}"></i></div></div>`; }).join("");
+  const total = r.kwOk.length + r.kwNo.length;
+  $("kwTitle").textContent = r.hasJD ? `Keywords found in your resume (${r.kwOk.length}/${total})` : `Skills found in your resume (${r.kwOk.length})`;
+  $("kwOk").innerHTML = r.kwOk.map(k => `<span class="chip ok">${esc(k.k)}${k.c ? `<em>×${k.c}</em>` : ""}</span>`).join("") || '<p class="st">None found.</p>';
+  $("missTitle").hidden = $("kwNo").hidden = !r.hasJD;
+  $("missTitle").textContent = `Missing keywords (${r.kwNo.length})`;
+  $("kwNo").innerHTML = r.kwNo.map(k => `<span class="chip no">${esc(k.k)}<em>asked ×${k.c}</em></span>`).join("") || '<p class="st">Nothing important is missing.</p>';
+  ["parse","struct","content"].forEach(c => $("c-"+c).innerHTML = r.checks.filter(x => x.c === c).map(x =>
+    `<div class="chk ${x.s}"><b>${icon[x.s]}</b><div>${esc(x.t)}${x.d ? `<small>${esc(x.d)}</small>` : ""}</div></div>`).join(""));
+  $("out").hidden = false; $("out").scrollIntoView({behavior:"smooth"});
+}
+
+/* ---------- PDF reading (pdf.js) ---------- */
+let workerReady, resumeMeta = {pages:0, wideRatio:null};
+function setupWorker(){
+  return workerReady ||= fetch("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js")
+    .then(r => r.text()).then(code => { pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], {type:"text/javascript"})); });
+}
+async function readPdf(file){
+  await setupWorker();
+  const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+  let out = "", total = 0, wide = 0;
+  for (let i = 1; i <= pdf.numPages; i++){
+    const items = (await (await pdf.getPage(i)).getTextContent()).items.filter(it => it.str.trim());
+    const rows = new Map();
+    items.forEach(it => { const y = Math.round(it.transform[5] / 3); (rows.get(y) || rows.set(y, []).get(y)).push(it); });
+    [...rows.keys()].sort((a,b) => b-a).forEach(y => {
+      const row = rows.get(y).sort((a,b) => a.transform[4] - b.transform[4]);
+      let line = "", gap = false;
+      row.forEach((it,j) => { if (j && it.transform[4] - (row[j-1].transform[4] + row[j-1].width) > 60) gap = true; line += (j ? " " : "") + it.str; });
+      out += line + "\n"; total++; if (gap) wide++;
+    });
+  }
+  return {text: out.trim(), pages: pdf.numPages, wideRatio: total ? wide / total : 0};
+}
+async function loadFile(file, target, status, isResume){
+  if (!file) return;
+  status.textContent = "Reading...";
+  try {
+    let text;
+    if (/\.pdf$/i.test(file.name)){ const r = await readPdf(file); text = r.text; if (isResume) resumeMeta = {pages:r.pages, wideRatio:r.wideRatio}; }
+    else { text = await file.text(); if (isResume) resumeMeta = {pages:0, wideRatio:null}; }
+    if (text.length < 20) throw new Error("scanned");
+    target.value = text; status.textContent = file.name + " loaded";
+  } catch (e) {
+    status.textContent = e.message === "scanned" ? "No text found. This PDF may be a scanned image, which an ATS cannot read either." : "Could not read this file. Try again or paste the text.";
+  }
+}
+$("file").onchange = e => loadFile(e.target.files[0], $("resume"), $("st1"), true);
+$("jdfile").onchange = e => loadFile(e.target.files[0], $("jd"), $("st2"), false);
+$("resume").oninput = () => { resumeMeta = {pages:0, wideRatio:null}; };
+
+$("run").onclick = () => {
+  const text = $("resume").value;
+  if (text.trim().length < 50){ alert("Please upload or paste your resume first."); return; }
+  render(analyse(text, $("jd").value, resumeMeta));
+};
+$("clear").onclick = () => { $("resume").value = $("jd").value = ""; $("st1").textContent = $("st2").textContent = ""; resumeMeta = {pages:0, wideRatio:null}; $("out").hidden = true; };
+</script>
+</body>
+</html>

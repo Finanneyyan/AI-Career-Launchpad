@@ -536,6 +536,11 @@ def resume_builder():
         'resume_builder.html'
     )
 
+@app.route('/ats-checker')
+@login_required
+def ats_checker():
+    return render_template('ats_checker.html')
+
 @app.route('/resume-preview')
 def resume_preview():
 
@@ -598,6 +603,10 @@ def resume_preview():
 @login_required
 def interview():
     return render_template('interview.html')
+@app.route('/career-finder')
+@login_required
+def career_finder():
+    return render_template('career_finder.html')
 @app.route('/my-resume')
 def my_resume():
 
@@ -876,6 +885,7 @@ def aptitude_results():
         results=results
     )
 
+
 @app.route('/register', methods=['GET', 'POST'])
 def register():
 
@@ -900,17 +910,18 @@ def register():
 
         values = (name, email, hashed_password)
 
-    cursor.execute(sql, values)
-    db.commit()
+        cursor.execute(sql, values)
+        db.commit()
 
-    session['user_id'] = cursor.lastrowid
-    session['user_name'] = name
-    session['user_email'] = email
+        session['user_id'] = cursor.lastrowid
+        session['user_name'] = name
+        session['user_email'] = email
 
-    cursor.close()
+        cursor.close()
 
-    return redirect('/dashboard')
+        return redirect('/dashboard')
 
     return render_template('register.html')
+
 if __name__ == '__main__':
     app.run(debug=True)

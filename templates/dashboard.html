@@ -20,13 +20,16 @@
   {% set link_home      = '/' %}
   {% set link_logout    = '/logout' %}
   {% set link_aptitude  = '/aptitude' %}
-  {% set link_results = '/aptitude-results' %}
-  {% set link_resume = '/resume-builder' %}
+  {% set link_results   = '/aptitude-results' %}
+  {% set link_resume    = '/resume-builder' %}
   {% set link_interview = '/interview' %}
   {% set link_analytics = '/analytics' %}
 
   {% set answered = right_count + wrong_count %}
   {% set right_pct = ((right_count / answered) * 100) | round | int if answered else 0 %}
+
+  {# FIX: global stylesheet loads FIRST, so the styles below always win over it #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
   <style>
     :root {
@@ -56,23 +59,28 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.55;
+      padding-bottom: 90px; /* keeps the floating button clear of the content */
     }
 
     /* ---------- Navbar ---------- */
-    .nav {
-      background: var(--nav);
-      padding: 0 20px;
-    }
+    .nav { background: var(--nav); padding: 0 20px; }
     .nav-inner {
       max-width: 1100px;
       margin: 0 auto;
-      height: 64px;
+      min-height: 64px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 24px;
     }
-    .brand { color: #fff; font-weight: 700; font-size: 1.2rem; text-decoration: none; }
-    .nav-links { display: flex; gap: 22px; }
+    .brand {
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.2rem;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
     .nav-links a {
       color: #cbd5e1;
       text-decoration: none;
@@ -88,12 +96,20 @@
       border-radius: 6px;
     }
 
-    .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px 56px; }
+    /* ---------- Page container ---------- */
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 24px 50px;
+    }
+    /* (FIX: the stray "}" that was here broke the banner styles) */
 
     /* ---------- Welcome banner ---------- */
     .hero {
-      background: linear-gradient(120deg, #312e81 0%, #4f46e5 60%, #6366f1 100%);
-      color: #fff;
+      background-color: #4f46e5; /* fallback if the gradient fails */
+      background-image: linear-gradient(120deg, #312e81 0%, #4f46e5 60%, #6366f1 100%);
+      color: #ffffff;
       border-radius: var(--radius);
       padding: 30px 32px;
       display: flex;
@@ -102,20 +118,27 @@
       gap: 20px;
       flex-wrap: wrap;
     }
-    .hero h1 { margin: 0 0 4px; font-size: 1.8rem; }
-    .hero p { margin: 0; color: #e0e7ff; }
+    .hero h1 { margin: 0 0 4px; font-size: 1.8rem; color: #ffffff; }
+    .hero p  { margin: 0; color: #e0e7ff; }
     .hero-btn {
-      background: #fff;
-      color: var(--indigo-dark);
+      background: #ffffff;
+      color: #4338ca;
       font-weight: 700;
       text-decoration: none;
       padding: 11px 22px;
       border-radius: 10px;
+      white-space: nowrap;
     }
     .hero-btn:hover { background: var(--indigo-soft); }
 
-    /* ---------- Section titles ---------- */
-    .section-title { margin: 32px 0 14px; font-size: 1.15rem; color: var(--text); }
+    /* ---------- Section titles (left aligned with the cards) ---------- */
+    .section-title {
+      margin: 34px 0 16px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: left;
+    }
 
     /* ---------- Stats ---------- */
     .stats {
@@ -123,39 +146,63 @@
       grid-template-columns: repeat(4, 1fr);
       gap: 16px;
     }
+    .stats.single { grid-template-columns: 1fr; }
+
     .stat {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
       border-top: 4px solid var(--accent, var(--indigo));
+      border-radius: var(--radius);
+      padding: 22px 20px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
     }
     .stat .label { color: var(--muted); font-size: 0.9rem; margin: 0; }
-    .stat .value { font-size: 2rem; font-weight: 700; margin: 2px 0 0; line-height: 1.2; }
-    .stat.blue   { --accent: #4f46e5; }
-    .stat.sky    { --accent: #0284c7; }
-    .stat.amber  { --accent: #d97706; }
-    .stat.green  { --accent: #15803d; }
+    .stat .value { font-size: 2rem; font-weight: 700; margin: 0; line-height: 1.2; color: #374151; }
+    .stat.blue  { --accent: #4f46e5; }
+    .stat.sky   { --accent: #0284c7; }
+    .stat.amber { --accent: #d97706; }
+    .stat.green { --accent: #15803d; }
 
     .split-bar {
       display: flex;
+      width: 100%;
       height: 10px;
       border-radius: 99px;
       overflow: hidden;
       background: var(--red-soft);
-      margin: 10px 0 8px;
+      margin: 8px 0 4px;
     }
     .split-bar span { background: var(--green); display: block; }
-    .split-legend { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
-    .split-legend .ok { color: var(--green); font-weight: 600; }
-    .split-legend .bad { color: var(--red); font-weight: 600; }
+    .split-legend {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .split-legend .ok  { color: var(--green); font-weight: 600; }
+    .split-legend .bad { color: var(--red);   font-weight: 600; }
+
+    .progress-track {
+      width: 100%;
+      max-width: 420px;
+      height: 12px;
+      background: #e5e7eb;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-track span { display: block; height: 100%; background: #4f46e5; border-radius: 10px; }
 
     /* ---------- Feature cards ---------- */
-    .features {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 18px;
-    }
+    .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
     .feature {
       background: var(--card);
       border: 1px solid var(--border);
@@ -182,7 +229,9 @@
     .icon.i4 { background: var(--green-soft); }
 
     .feature h3 { margin: 0 0 4px; font-size: 1.1rem; }
-    .feature p { margin: 0 0 14px; color: var(--muted); font-size: 0.95rem; }
+    .feature p  { margin: 0 0 14px; color: var(--muted); font-size: 0.95rem; }
+    .feature ul { margin: 8px 0 0; padding-left: 20px; color: var(--muted); }
+    .feature li { margin-bottom: 6px; }
 
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn {
@@ -202,11 +251,14 @@
     /* ---------- Responsive ---------- */
     @media (max-width: 900px) {
       .stats { grid-template-columns: repeat(2, 1fr); }
+      .stats.single { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
       .features { grid-template-columns: 1fr; }
       .hero { padding: 22px 20px; }
       .hero h1 { font-size: 1.45rem; }
+      .hero-btn { width: 100%; text-align: center; }
+      .nav-inner { padding: 10px 0; }
       .nav-links { gap: 14px; font-size: 0.95rem; }
       .feature { flex-direction: column; }
     }
@@ -270,52 +322,51 @@
         </div>
       </div>
     </section>
-    
-<!-- Overall Placement Readiness -->
-<h2 class="section-title">Overall Placement Readiness</h2>
-<section class="stats">
-    <div class="stat blue">
-        <p class="label">Readiness Score</p>
+
+    <!-- Overall Placement Readiness -->
+    <h2 class="section-title">Overall placement readiness</h2>
+    <section class="stats single">
+      <div class="stat blue">
+        <p class="label">Readiness score</p>
 
         {% if readiness_score is not none %}
-            <p class="value">{{ readiness_score }}/100</p>
-            
-            <div style="background: #e5e7eb; height: 12px; border-radius: 10px; overflow: hidden; margin: 12px 0;">
-                <div style="width: {{ readiness_score }}%; height: 100%; background: #4f46e5; border-radius: 10px;"></div>
-            </div>
+          <p class="value">{{ readiness_score }}/100</p>
+          <div class="progress-track" role="img" aria-label="Readiness {{ readiness_score }} out of 100">
+            <span style="width: {{ readiness_score }}%"></span>
+          </div>
 
-            {% if readiness_score is not none and readiness_score < 40 %}
-                <p class="label"><strong>Level:</strong> Needs Improvement</p>
-            {% elif readiness_score < 70 %}
-                <p class="label"><strong>Level:</strong> Developing</p>
-            {% else %}
-                <p class="label"><strong>Level:</strong> Strong</p>
-            {% endif %}
+          {% if readiness_score < 40 %}
+            <p class="label"><strong>Level:</strong> Needs Improvement</p>
+          {% elif readiness_score < 70 %}
+            <p class="label"><strong>Level:</strong> Developing</p>
+          {% else %}
+            <p class="label"><strong>Level:</strong> Strong</p>
+          {% endif %}
 
-            <p class="label">Based on available assessment data</p>
-            {% else %}
-            <p class="value">N/A</p>
-            <p class="label">Complete assessments to get your score</p>
+          <p class="label">Based on available assessment data</p>
+        {% else %}
+          <p class="value">N/A</p>
+          <p class="label">Complete assessments to get your score</p>
         {% endif %}
-    </div>
-</section>
-    
-{% if readiness and readiness.tips %}
-<h2 class="section-title">How to Improve Your Readiness</h2>
-<section class="features">
-    <article class="feature">
+      </div>
+    </section>
+
+    {% if readiness and readiness.tips %}
+    <h2 class="section-title">How to improve your readiness</h2>
+    <section class="features">
+      <article class="feature">
         <div class="icon i4" aria-hidden="true">💡</div>
         <div>
-            <h3>Your Improvement Tips</h3>
-            <ul>
-                {% for tip in readiness.tips %}
-                    <li>{{ tip }}</li>
-                {% endfor %}
-            </ul>
+          <h3>Your improvement tips</h3>
+          <ul>
+            {% for tip in readiness.tips %}
+              <li>{{ tip }}</li>
+            {% endfor %}
+          </ul>
         </div>
-    </article>
-</section>
-{% endif %}
+      </article>
+    </section>
+    {% endif %}
 
     <!-- Modules -->
     <h2 class="section-title">Preparation modules</h2>
@@ -336,11 +387,19 @@
       <article class="feature">
         <div class="icon i2" aria-hidden="true">📄</div>
         <div>
+          
+          
+          <div>
           <h3>Resume Builder</h3>
           <p>Build a professional and ATS-friendly resume for your placement applications.</p>
+
           <div class="btn-row">
-            <a class="btn" href="{{ link_resume }}">Build Resume</a>
-          </div>
+          <a class="btn" href="{{ link_resume }}">Build Resume</a>
+          <a class="btn" href="/ats-checker">Check ATS Score with AI</a>
+        </div>
+      </div>
+
+
         </div>
       </article>
 
@@ -369,5 +428,9 @@
     </section>
   </main>
 
+  <!-- CareerFinder.AI Floating Button -->
+  <a href="/career-finder" class="career-finder-float">
+    ✨ Find My Career <span class="cf-arrow">→</span>
+  </a>
 </body>
 </html>
