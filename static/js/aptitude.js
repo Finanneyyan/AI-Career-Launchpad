@@ -97,6 +97,7 @@ const questions = [
 let currentQuestion = 0;
 let score = 0;
 let wrongAnswers = 0;
+let resultSaving = false;
 function updateProgress() {
     const progressFill = document.querySelector('#progressFill');
 
@@ -190,33 +191,44 @@ function nextQuestion() {
 // ============================================
 // FINISH ASSESSMENT
 // ============================================
+async function finishAssessment() {
 
-function finishAssessment() {
+    if (resultSaving) return;
+    resultSaving = true;
 
     clearInterval(timer);
 
     const percentage = (score / questions.length) * 100;
 
-    fetch('/save-aptitude-result', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-            score: score,
-            total_questions: questions.length,
-            percentage: percentage,
-            correct_answers: score,
-            wrong_answers: wrongAnswers
-        })
-    })
-    .then(response => response.json())
-    .then(data => {
-        console.log(data.message);
-    })
-    .catch(error => {
-        console.error('Error saving result:', error);
-    });
+    try {
+        const response = await fetch('/save-aptitude-result', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                score: score,
+                total_questions: questions.length,
+                percentage: percentage,
+                correct_answers: score,
+                wrong_answers: wrongAnswers
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.message || data.error || 'Result saving failed');
+        }
+
+        console.log('Result saved successfully:', data);
+
+    } catch (error) {
+        console.error('Database Save Error:', error);
+        alert('Your result could not be saved. Please check the terminal.');
+        resultSaving = false;
+        return;
+    }
 
     let performance;
     let performanceMessage;
@@ -237,60 +249,35 @@ function finishAssessment() {
 
     questionCard.innerHTML = `
         <div class="result-card">
-
             <h1>🎉 Assessment Completed!</h1>
+            <p>Your Score: <strong>${score} / ${questions.length}</strong></p>
+            <p>Percentage: <strong>${percentage}%</strong></p>
+            <p>Correct Answers: <strong>${score}</strong></p>
+            <p>Wrong Answers: <strong>${wrongAnswers}</strong></p>
+            <p>Performance: <strong>${performance}</strong></p>
+            <p>${performanceMessage}</p>
+            <p>Thank you for completing the assessment.</p>
 
-            <p class="result-score">
-                Your Score:
-                <strong>${score} / ${questions.length}</strong>
-            </p>
-
-            <p class="result-score">
-                Percentage:
-                <strong>${percentage}%</strong>
-            </p>
-
-            <p class="result-score">
-                Correct Answers:
-                <strong>${score}</strong>
-            </p>
-
-            <p class="result-score">
-                Wrong Answers:
-                <strong>${wrongAnswers}</strong>
-            </p>
-
-            <p class="performance-text">
-                Performance:
-                <strong>${performance}</strong>
-            </p>
-
-            <p class="performance-message">
-                ${performanceMessage}
-            </p>
-
-            <p>
-                Thank you for completing the assessment.
-            </p>
+            <p style="color:green;">Result saved successfully!</p>
 
             <button class="primary-btn" id="retakeButton">
                 Retake Assessment
             </button>
-            <button class="primary-btn" id="dashboardButton">
-            Back to Dashboard
-            </button>
 
+            <button class="primary-btn" id="dashboardButton">
+                Back to Dashboard
+            </button>
         </div>
     `;
 
-            document.querySelector('#retakeButton')
-            .addEventListener('click', retakeAssessment);
-            document.querySelector('#dashboardButton')
-            .addEventListener('click', function () {
-            window.location.href = '/dashboard';
-    });
-    }
+    document.querySelector('#retakeButton')
+        .addEventListener('click', retakeAssessment);
 
+    document.querySelector('#dashboardButton')
+        .addEventListener('click', function () {
+            window.location.href = '/dashboard';
+        });
+}
 
 
     function retakeAssessment() {

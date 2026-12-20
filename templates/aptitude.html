@@ -1,119 +1,263 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aptitude Assessment | AI Career Launchpad</title>
+<style>
+:root{--nav:#0f172a;--indigo:#4f46e5;--indigo-d:#4338ca;--soft:#eef2ff;--bg:#f6f7fb;--card:#fff;--text:#111827;--muted:#5b6475;--line:#e3e7ef;--green:#15803d;--green-s:#dcfce7;--red:#b91c1c;--red-s:#fee2e2;--amber:#d97706;--amber-s:#fef3c7}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55;min-height:100vh}
+a{color:inherit}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:3px;border-radius:8px}
 
-    <meta charset="UTF-8">
+/* Navbar */
+.nav{background:var(--nav);padding:0 20px}
+.nav-in{max-width:1100px;margin:0 auto;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{color:#fff;font-weight:700;font-size:1.2rem;text-decoration:none;white-space:nowrap}
+.links{display:flex;gap:22px}
+.links a{color:#cbd5e1;text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+.links a:hover{color:#fff}
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+.page{max-width:760px;margin:0 auto;padding:28px 20px 60px}
+.head{text-align:center;margin-bottom:20px}
+.head h1{font-size:clamp(1.7rem,4.5vw,2.2rem);margin-bottom:6px}
+.head p{color:var(--muted)}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 14px;font-size:.85rem;color:var(--muted)}
+.chip b{color:var(--text)}
 
-    <title>Aptitude Assessment | AI Career Launchpad</title>
+/* Sticky status bar */
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 14px}
+.bar-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:10px;font-weight:600}
+.timer{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-variant-numeric:tabular-nums}
+.timer.low{background:var(--red-s);border-color:#fca5a5;color:var(--red)}
+.track{height:8px;background:#e5e7eb;border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6366f1,var(--indigo));border-radius:99px;transition:width .3s ease}
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+/* Question card */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 6px 24px rgba(15,23,42,.05)}
+.qmeta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.qlabel{color:var(--indigo);font-weight:700;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase}
+.flag{background:none;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font:inherit;font-size:.85rem;color:var(--muted);cursor:pointer}
+.flag[aria-pressed=true]{background:var(--amber-s);border-color:#fcd34d;color:#92400e}
+.q{font-size:clamp(1.15rem,3vw,1.4rem);line-height:1.4;margin-bottom:20px}
+.opts{display:grid;gap:12px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fafbfd;border:2px solid var(--line);border-radius:12px;padding:14px 16px;font:inherit;font-size:1.02rem;color:var(--text);cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover{border-color:#a5b4fc;background:var(--soft)}
+.opt .k{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:.85rem;background:#fff;border:1px solid var(--line);color:var(--muted)}
+.opt[aria-checked=true]{border-color:var(--indigo);background:var(--soft)}
+.opt[aria-checked=true] .k{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.nav-btns{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+.btn{border:2px solid var(--indigo);background:var(--indigo);color:#fff;font:inherit;font-weight:600;padding:11px 24px;border-radius:10px;cursor:pointer}
+.btn:hover{background:var(--indigo-d);border-color:var(--indigo-d)}
+.btn.ghost{background:#fff;color:var(--indigo)}
+.btn.ghost:hover{background:var(--soft)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.hint{color:var(--muted);font-size:.82rem;text-align:center;margin-top:14px}
 
+/* Navigator */
+.navi{margin-top:20px}
+.navi h2{font-size:.9rem;color:var(--muted);margin-bottom:10px;font-weight:600}
+.dots{display:flex;flex-wrap:wrap;gap:8px}
+.dot{position:relative;width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+.dot.done{background:var(--soft);border-color:#a5b4fc;color:var(--indigo-d)}
+.dot.cur{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(79,70,229,.2);color:var(--indigo-d)}
+.dot.fl::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--amber);border:2px solid var(--bg)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:.8rem;color:var(--muted)}
+.finish{display:flex;justify-content:center;margin-top:22px}
+
+/* Modal */
+dialog{border:0;border-radius:16px;padding:26px;max-width:420px;width:calc(100% - 40px);box-shadow:0 20px 60px rgba(15,23,42,.3)}
+dialog::backdrop{background:rgba(15,23,42,.55)}
+dialog h2{margin-bottom:8px}
+dialog p{color:var(--muted);margin-bottom:20px}
+dialog .nav-btns{margin-top:0}
+
+/* Result */
+.result{text-align:center}
+.ring{width:150px;height:150px;border-radius:50%;margin:8px auto 14px;display:grid;place-items:center}
+.ring span{width:116px;height:116px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:2.2rem;font-weight:800}
+.level{font-size:1.3rem;font-weight:700;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 24px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:1.6rem}
+.review{text-align:left;margin-top:8px}
+.rv{border-top:1px solid var(--line);padding:14px 0}
+.rv p{font-weight:600;margin-bottom:6px}
+.tag{display:inline-block;font-size:.8rem;padding:2px 10px;border-radius:99px;margin-right:6px}
+.tag.ok{background:var(--green-s);color:var(--green)}.tag.no{background:var(--red-s);color:var(--red)}.tag.sk{background:#e5e7eb;color:var(--muted)}
+[hidden]{display:none!important}
+@media(max-width:560px){.card{padding:20px}.links{gap:14px;font-size:.92rem}.nav-btns .btn{padding:11px 16px}.hint{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
-
 <body>
 
-<nav>
-
-    <div class="logo">
-        AI Career Launchpad
-    </div>
-
-    <ul>
-        <li><a href="/">Home</a></li>
-        <li><a href="/dashboard">Dashboard</a></li>
-        <li><a href="/logout">Logout</a></li>
-    </ul>
-
+<nav class="nav" aria-label="Main navigation">
+  <div class="nav-in">
+    <a class="brand" href="/">AI Career Launchpad</a>
+    <div class="links"><a href="/">Home</a><a href="/dashboard">Dashboard</a><a href="/logout">Logout</a></div>
+  </div>
 </nav>
 
+<main class="page">
+  <header class="head">
+    <h1>Aptitude Assessment</h1>
+    <p>Test your aptitude skills and measure your placement readiness.</p>
+    <div class="chips"><span class="chip"><b id="mQ">10</b> questions</span><span class="chip"><b>10</b> minutes</span><span class="chip">Level <b>Beginner</b></span></div>
+  </header>
 
-<div class="assessment-container">
-
-    <div class="assessment-header">
-
-        <h1>Aptitude Assessment</h1>
-
-        <p>
-            Test your aptitude skills and measure your placement readiness.
-        </p>
-
+  <!-- Quiz -->
+  <section id="quiz">
+    <div class="bar">
+      <div class="bar-row"><span id="prog">Question 1 of 10</span><span class="timer" id="timer" role="timer" aria-label="Time left">⏱ <span id="time">10:00</span></span></div>
+      <div class="track" role="progressbar" aria-label="Answered questions" id="track"><i id="fill"></i></div>
     </div>
 
+    <article class="card">
+      <div class="qmeta"><span class="qlabel" id="qlabel"></span><button class="flag" id="flag" aria-pressed="false">⚑ Mark for review</button></div>
+      <h2 class="q" id="qtext"></h2>
+      <div class="opts" id="opts" role="radiogroup" aria-labelledby="qtext"></div>
+      <div class="nav-btns">
+        <button class="btn ghost" id="prev">← Previous</button>
+        <button class="btn" id="next">Next →</button>
+      </div>
+      <p class="hint">Tip: press 1 to 4 to choose an answer, and the arrow keys to move between questions.</p>
+    </article>
 
-    <div class="assessment-info">
-
-        <div>
-            <strong>Questions</strong>
-            <span>10</span>
-        </div>
-
-        <div>
-            <strong>Time</strong>
-            <span>10 Minutes</span>
-        </div>
-
-        <div>
-            <strong>Level</strong>
-            <span>Beginner</span>
-        </div>
-
+    <div class="navi">
+      <h2>Jump to a question</h2>
+      <div class="dots" id="dots"></div>
+      <div class="legend"><span>◼ Answered</span><span>◻ Not answered</span><span>🟠 Marked for review</span></div>
     </div>
+    <div class="finish"><button class="btn ghost" id="finish">Submit test</button></div>
+  </section>
 
-
-    <div class="progress-container">
-        <div class="progress-bar">
-            <div class="progress-fill" id="progressFill"></div>
-        </div>
+  <!-- Result -->
+  <section id="result" class="card result" hidden>
+    <h2>Your result</h2>
+    <div class="ring" id="rring"><span id="rpct"></span></div>
+    <div class="level" id="rlevel"></div>
+    <div class="stats">
+      <div class="stat"><b id="rc" style="color:var(--green)"></b>Correct</div>
+      <div class="stat"><b id="rw" style="color:var(--red)"></b>Wrong</div>
+      <div class="stat"><b id="rs"></b>Skipped</div>
     </div>
+    <div class="nav-btns" style="justify-content:center"><a class="btn" href="/dashboard" style="text-decoration:none">Back to dashboard</a><button class="btn ghost" id="retry">Retake test</button></div>
+    <div class="review" id="review"></div>
+  </section>
+</main>
 
-<div class="question-card">
+<dialog id="dlg" aria-labelledby="dtitle">
+  <h2 id="dtitle">Submit the test?</h2>
+  <p id="dmsg"></p>
+  <div class="nav-btns"><button class="btn ghost" id="dno">Keep working</button><button class="btn" id="dyes">Submit</button></div>
+</dialog>
 
-    <div class="question-number">
-            Question 1 of 10
-        </div>
+<script>
+/* ---- Questions: edit freely. "a" is the index (0 to 3) of the correct option. ---- */
+const QUESTIONS = [
+  {q:"What is 40% of 250?", o:["90","100","110","120"], a:1},
+  {q:"A train travels 180 km in 3 hours. What is its speed?", o:["50 km/h","55 km/h","60 km/h","65 km/h"], a:2},
+  {q:"Find the next number: 2, 6, 12, 20, 30, ...", o:["38","40","42","44"], a:2},
+  {q:"If the ratio of boys to girls is 3:2 and there are 30 students, how many are girls?", o:["10","12","15","18"], a:1},
+  {q:"A shop gives 20% discount on a ₹500 shirt. What is the selling price?", o:["₹380","₹400","₹420","₹450"], a:1},
+  {q:"Choose the word closest in meaning to \"rapid\".", o:["Slow","Quick","Careful","Weak"], a:1},
+  {q:"All roses are flowers. Some flowers fade quickly. Which is certainly true?", o:["All roses fade quickly","Some roses fade quickly","All roses are flowers","No flower is a rose"], a:2},
+  {q:"The average of 10, 20 and 60 is:", o:["20","25","30","35"], a:2},
+  {q:"Pen is to writer as brush is to:", o:["Painter","Doctor","Singer","Driver"], a:0},
+  {q:"A can finish a job in 6 days, B in 3 days. Working together, how many days?", o:["1","2","3","4.5"], a:1}
+];
+const SUBMIT_URL = "/aptitude/submit"; // Flask: set to e.g. "/aptitude/submit" to POST the answers as JSON
+const DURATION = 10 * 60, KEY = "aptitude_state";
+const N = QUESTIONS.length, $ = id => document.getElementById(id), L = "ABCD";
 
-    
-        <h2>
-            What is 25% of 200?
-        </h2>
+let idx = 0, answers = Array(N).fill(null), flags = new Set(), endAt = Date.now() + DURATION * 1000, timerId;
 
-        <div class="options">
+const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify({idx, answers, flags:[...flags], endAt})); } catch(e){} };
+try { const s = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (s && s.answers && s.answers.length === N && s.endAt > Date.now()) { idx = s.idx; answers = s.answers; flags = new Set(s.flags); endAt = s.endAt; } } catch(e){}
 
-            <label>
-                <input type="radio" name="answer">
-                25
-            </label>
+function render(){
+  const q = QUESTIONS[idx], done = answers.filter(a => a !== null).length;
+  $("prog").textContent = `Question ${idx+1} of ${N}`;
+  $("qlabel").textContent = `Question ${idx+1} of ${N}`;
+  $("fill").style.width = (done / N * 100) + "%";
+  $("track").setAttribute("aria-valuenow", done); $("track").setAttribute("aria-valuemax", N);
+  $("qtext").textContent = q.q;
+  $("opts").innerHTML = "";
+  q.o.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.className = "opt"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", answers[idx] === i);
+    b.innerHTML = `<span class="k">${L[i]}</span><span></span>`; b.lastChild.textContent = t;
+    b.onclick = () => choose(i);
+    $("opts").appendChild(b);
+  });
+  $("flag").setAttribute("aria-pressed", flags.has(idx));
+  $("flag").textContent = flags.has(idx) ? "⚑ Marked for review" : "⚑ Mark for review";
+  $("prev").disabled = idx === 0;
+  $("next").textContent = idx === N-1 ? "Review and submit" : "Next →";
+  $("dots").innerHTML = QUESTIONS.map((_, i) => `<button class="dot${answers[i] !== null ? " done" : ""}${i === idx ? " cur" : ""}${flags.has(i) ? " fl" : ""}" aria-label="Question ${i+1}${answers[i] !== null ? ", answered" : ""}${flags.has(i) ? ", marked for review" : ""}" ${i === idx ? 'aria-current="true"' : ""} data-i="${i}">${i+1}</button>`).join("");
+  save();
+}
+function choose(i){ answers[idx] = i; render(); }
+function go(n){ idx = Math.max(0, Math.min(N-1, n)); render(); }
 
-            <label>
-                <input type="radio" name="answer">
-                40
-            </label>
+/* Timer */
+function tick(){
+  const left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+  $("time").textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+  $("timer").classList.toggle("low", left <= 60);
+  if (left === 0) submit();
+}
 
-            <label>
-                <input type="radio" name="answer">
-                50
-            </label>
+/* Submit */
+function openConfirm(){
+  const un = answers.filter(a => a === null).length, fl = flags.size;
+  $("dmsg").textContent = un || fl ? `You have ${un} unanswered question${un === 1 ? "" : "s"}${fl ? ` and ${fl} marked for review` : ""}. Submit anyway?` : "You have answered every question. Ready to submit?";
+  $("dlg").showModal();
+}
+function submit(){
+  clearInterval(timerId); $("dlg").open && $("dlg").close();
+  try { sessionStorage.removeItem(KEY); } catch(e){}
+  const c = answers.filter((a,i) => a === QUESTIONS[i].a).length, s = answers.filter(a => a === null).length, w = N - c - s, pct = Math.round(c / N * 100);
+  if (SUBMIT_URL) fetch(SUBMIT_URL, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({answers, correct:c, total:N})}).catch(()=>{});
+  const col = pct >= 70 ? "var(--green)" : pct >= 40 ? "var(--amber)" : "var(--red)";
+  $("rring").style.background = `conic-gradient(${col} ${pct*3.6}deg, #e5e7eb 0)`;
+  $("rpct").textContent = pct + "%";
+  $("rlevel").textContent = pct >= 70 ? "Strong performance" : pct >= 40 ? "Good start, keep practising" : "Needs more practice";
+  $("rc").textContent = c; $("rw").textContent = w; $("rs").textContent = s;
+  $("review").innerHTML = QUESTIONS.map((q,i) => {
+    const a = answers[i], ok = a === q.a;
+    const tag = a === null ? '<span class="tag sk">Skipped</span>' : ok ? '<span class="tag ok">Correct</span>' : '<span class="tag no">Wrong</span>';
+    return `<div class="rv"><p></p>${tag}<span class="st"></span></div>`;
+  }).join("");
+  [...$("review").children].forEach((el,i) => {
+    const q = QUESTIONS[i], a = answers[i];
+    el.querySelector("p").textContent = `${i+1}. ${q.q}`;
+    el.querySelector(".st").textContent = a === q.a ? `Your answer: ${q.o[a]}` : `${a === null ? "" : `Your answer: ${q.o[a]}. `}Correct answer: ${q.o[q.a]}`;
+  });
+  $("quiz").hidden = true; $("result").hidden = false; window.scrollTo(0,0);
+}
 
-            <label>
-                <input type="radio" name="answer">
-                75
-            </label>
+/* Events */
+$("prev").onclick = () => go(idx-1);
+$("next").onclick = () => idx === N-1 ? openConfirm() : go(idx+1);
+$("flag").onclick = () => { flags.has(idx) ? flags.delete(idx) : flags.add(idx); render(); };
+$("dots").onclick = e => { const b = e.target.closest(".dot"); if (b) go(+b.dataset.i); };
+$("finish").onclick = openConfirm;
+$("dno").onclick = () => $("dlg").close();
+$("dyes").onclick = submit;
+$("retry").onclick = () => { answers = Array(N).fill(null); flags = new Set(); idx = 0; endAt = Date.now() + DURATION*1000; $("result").hidden = true; $("quiz").hidden = false; timerId = setInterval(tick, 250); render(); tick(); };
+document.addEventListener("keydown", e => {
+  if ($("dlg").open || $("quiz").hidden) return;
+  if (/^[1-4]$/.test(e.key)) choose(+e.key - 1);
+  else if (e.key === "ArrowRight") go(idx+1);
+  else if (e.key === "ArrowLeft") go(idx-1);
+});
 
-        </div>
-
-        <button class="primary-btn">
-            Next Question
-        </button>
-
-    </div>
-
-</div>
-
-<script src="{{ url_for('static', filename='js/aptitude.js') }}"></script>
+$("mQ").textContent = N;
+render(); tick(); timerId = setInterval(tick, 250);
+</script>
 </body>
 </html>

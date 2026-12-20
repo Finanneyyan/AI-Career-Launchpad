@@ -3,14 +3,16 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import mysql.connector
 import json
 from functools import wraps
-
+import os
+from dotenv import load_dotenv
+load_dotenv()
 app = Flask(__name__)
-app.secret_key = "ai-career-launchpad-secret-key"
+app.secret_key = os.environ["SECRET_KEY"]
 db = mysql.connector.connect(
-    host="localhost",
-    user="root",
-    password="Finan@2006",
-    database="ai_career_launchpad"
+    host=os.getenv("DB_HOST"),
+    user=os.getenv("DB_USER"),
+    password=os.environ["DB_PASSWORD"],
+    database=os.getenv("DB_NAME")
 )
 @app.route('/')
 def home():
@@ -922,6 +924,82 @@ def register():
         return redirect('/dashboard')
 
     return render_template('register.html')
+
+
+@app.route('/aptitude/submit', methods=['POST'])
+def submit_aptitude():
+    if 'user_id' not in session:
+        return jsonify({'error': 'Please log in first'}), 401
+
+    data = request.get_json(silent=True) or {}
+    answers = data.get('answers')
+
+    # Correct answer indexes
+    answer_key = [1, 2, 2, 1, 1, 1, 2, 2, 0, 1]
+    total = len(answer_key)
+
+    # Validate submitted answers
+    if not isinstance(answers, list) or len(answers) != total:
+        return jsonify({'error': 'Invalid answers submitted'}), 400
+
+    if any(
+        answer is not None and
+        (type(answer) is not int or answer < 0 or answer > 3)
+        for answer in answers
+    ):
+        return jsonify({'error': 'Invalid answer option'}), 400
+
+    correct = sum(
+        1 for answer, expected in zip(answers, answer_key)
+        if answer == expected
+    )
+
+    skipped = sum(1 for answer in answers if answer is None)
+    wrong = total - correct - skipped
+    percentage = round((correct / total) * 100, 2)
+
+    cursor = None
+
+    try:
+        cursor = db.cursor()
+
+        cursor.execute(
+            """
+            INSERT INTO aptitude_results
+            (user_id, score, correct_answers, total_questions,
+             wrong_answers, skipped_answers, percentage)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            (
+                session['user_id'],
+                correct,
+                correct,
+                total,
+                wrong,
+                skipped,
+                percentage
+            )
+        )
+
+        db.commit()
+
+        return jsonify({
+            'message': 'Result saved successfully',
+            'correct': correct,
+            'wrong': wrong,
+            'skipped': skipped,
+            'percentage': percentage
+        }), 200
+
+    except mysql.connector.Error:
+        db.rollback()
+        app.logger.exception('Failed to save aptitude result')
+        return jsonify({'error': 'Could not save result'}), 500
+
+    finally:
+        if cursor is not None:
+            cursor.close()
+
 
 if __name__ == '__main__':
     app.run(debug=True)
